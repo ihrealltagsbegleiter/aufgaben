@@ -1036,21 +1036,6 @@ body.light-mode .quick-alt-btn.sel { background: rgba(26,127,55,.08); }
       </div>
     </div>
 
-    <div class="field">
-      <label>Kontext</label>
-      <div class="pill-group" id="context-pills">
-        <div class="pill" data-val="phone">📞 Telefonieren</div>
-        <div class="pill" data-val="mobile">🚶 Unterwegs</div>
-        <div class="pill" data-val="team">👥 Mit Team</div>
-        <div class="pill" data-val="research">📋 Recherche</div>
-        <div class="pill" data-val="docs">📂 Unterlagen</div>
-        <div class="pill" data-val="it">📲 IT-Entwicklung</div>
-        <div class="pill" data-val="pc">💻 Am PC</div>
-        <div class="pill" data-val="talk">💬 Absprache</div>
-        <div class="pill" data-val="lexware">💸 Lexware</div>
-        <div class="pill" data-val="people">😬 people pleasing</div>
-      </div>
-    </div>
 
 
 
@@ -1493,7 +1478,6 @@ let expandedIds = new Set();
 // Pill state
 let fHorizon = 'today';
 let fEisen   = null; // 1–4 Eisenhower quadrant, null = not set
-let fContext = null;
 let fRecur   = 'none';
 
 // ── DATE UTILS ──
@@ -1820,7 +1804,6 @@ function taskCard(task, isRecurring = false) {
   const due = fmtDue(task);
   const expanded = expandedIds.has(task.id);
   const horizonLabels = { today: 'Heute', week: 'Woche', month: 'Monat', later: 'Irgendwann', maybe: 'Vielleicht' };
-  const contextLabels = { focus: '🧠 Fokus', quick: '⚡ 10 Min', phone: '📞 Tel', mobile: '🚶 Unterwegs', team: '👥 Team', research: '📋 Recherche', docs: '📂 Unterlagen', talk: '💬 Absprache', lexware: '💸 Lexware', pc: '💻 Am PC', it: '📲 IT-Entwicklung', people: '😬 people pleasing' };
 
   let tags = '';
   // Horizont: inline <select> – direkt änderbar ohne Aufklappen
@@ -1832,9 +1815,6 @@ function taskCard(task, isRecurring = false) {
     const eisenInfo = {1:['I','Wichtig+Dringend','var(--danger)'],2:['II','Wichtig+Geplant','var(--today)'],3:['III','Delegieren','var(--warn)'],4:['IV','Eliminieren','var(--muted)']};
     const [num, lbl, col] = eisenInfo[task.eisen] || ['?','?','var(--muted)'];
     tags += `<span class="tag tag-eisen-${task.eisen} tag-clickable" title="${lbl}" onclick="qeOpenField('${task.id}','eisen',event)">Q${num}</span>`;
-  }
-  if (task.context) {
-    tags += `<span class="tag tag-context tag-clickable" onclick="qeOpenField('${task.id}','context',event)">${contextLabels[task.context]||task.context}</span>`;
   }
   if (task.projectId) {
     const proj = projects.find(p => p.id === task.projectId);
@@ -1891,12 +1871,6 @@ function taskCard(task, isRecurring = false) {
       return `<button class="qe-btn${active}" onclick="qeSetField('${tid}','eisen',${q.v},event)">${q.l}</button>`;
     }).join('');
 
-    // ── Kontext ──
-    const ctxMap = {focus:'🧠 Fokus',quick:'⚡ 10 Min',phone:'📞 Tel',mobile:'🚶 Unterwegs',team:'👥 Team',research:'📋 Recherche',docs:'📂 Unterlagen',talk:'💬 Absprache',lexware:'💸 Lexware',pc:'💻 Am PC',it:'📲 IT-Dev',people:'😬 People'};
-    const ctxBtns = Object.entries(ctxMap).map(([k,v]) => {
-      const active = task.context===k?' active-ctx':'';
-      return `<button class="qe-btn${active}" onclick="qeSetField('${tid}','context','${k}',event)">${v}</button>`;
-    }).join('');
 
     // ── Projekt ──
     const projBtns = projects.map(p => {
@@ -1933,9 +1907,6 @@ function taskCard(task, isRecurring = false) {
     </div>
     <div class="qe-panel${isOpen('due')?' open':''}" id="qep-${tid}-due">
       <div class="qe-row" style="flex-wrap:wrap;gap:6px;"><input type="date" class="qe-date" value="${dueVal}" onchange="qeSetField('${tid}','due',this.value,event)" onclick="event.stopPropagation()"/><input type="time" class="qe-date" value="${task.due_time||''}" title="Uhrzeit" onchange="qeSetField('${tid}','due_time',this.value||null,event)" onclick="event.stopPropagation()" style="width:95px;"/>${dueVal?`<button class="qe-btn" onclick="qeSetField('${tid}','due',null,event);qeSetField('${tid}','due_time',null,event)">✕ entfernen</button>`:''}</div>
-    </div>
-    <div class="qe-panel${isOpen('context')?' open':''}" id="qep-${tid}-context">
-      <div class="qe-row" style="flex-wrap:wrap;">${ctxBtns}</div>
     </div>
     ${projects.length>0?`<div class="qe-panel${isOpen('projectId')?' open':''}" id="qep-${tid}-projectId">
       <div class="qe-row" style="flex-wrap:wrap;">${projBtns}${task.projectId?`<button class="qe-btn" onclick="qeSetField('${tid}','projectId',null,event)">✕ keins</button>`:''}</div>
@@ -2018,8 +1989,6 @@ function qeSetField(id, field, value, e) {
 
   if (field === 'eisen' && task.eisen === value) {
     task.eisen = null; // toggle off
-  } else if (field === 'context' && task.context === value) {
-    task.context = null; // toggle off
   } else if (field === 'projectId' && task.projectId === value) {
     task.projectId = null; // toggle off
   } else if (field === 'due' && (value === null || value === '')) {
@@ -2153,7 +2122,7 @@ function deleteTask(id, e) {
   showToast('🗑 Gelöscht');
 }
 
-// Aufgabe → Idee: Titel (+ Notiz) wird Ideentext; die übrigen Felder (Projekt, Kontext,
+// Aufgabe → Idee: Titel (+ Notiz) wird Ideentext; die übrigen Felder (Projekt,
 // Termin …) werden in der Idee mitgesichert und beim Zurückwandeln wiederhergestellt.
 function taskToIdea(id, e) {
   if (e) e.stopPropagation();
@@ -2796,7 +2765,6 @@ function openAddModal() {
   setHorizonPill('today');
   fEisen = null;
   document.querySelectorAll('#eisen-pills .eisen-pill').forEach(b => b.className = 'eisen-pill');
-  setContextPill(null);
   setRecurPill('none');
   openModal();
 }
@@ -2819,7 +2787,6 @@ function openEditModal(id, e) {
     b.className = 'eisen-pill';
     if (fEisen && parseInt(b.dataset.val) === fEisen) b.classList.add('sel-' + fEisen);
   });
-  setContextPill(task.context || null);
   setRecurPill(task.recurring || 'none');
   if (task.recurring === 'custom') {
     document.getElementById('f-recur-days').value = task.recurDays || 7;
@@ -2854,7 +2821,6 @@ function saveTask() {
       task.due      = document.getElementById('f-due').value || null;
       task.due_time = document.getElementById('f-time').value || null;
       task.eisen    = fEisen;
-      task.context  = fContext;
       task.projectId = document.getElementById('f-project').value || null;
       task.recurring= recur;
       task.recurDays= recur === 'custom' ? days : null;
@@ -2870,7 +2836,7 @@ function saveTask() {
       due_time:  document.getElementById('f-time').value || null,
       impact:    null,
       eisen:     fEisen,
-      context:   fContext,
+      context:   null,
       effort:    null,
       energy:    null,
       frog:      false,
@@ -2917,13 +2883,6 @@ function setEisen(val) {
     if (parseInt(b.dataset.val) === fEisen) b.classList.add('sel-' + fEisen);
   });
 }
-function setContextPill(val) {
-  fContext = val;
-  document.querySelectorAll('#context-pills .pill').forEach(p => {
-    p.classList.toggle('selected', p.dataset.val === val);
-    if (p.dataset.val === val) p.classList.remove('red','green','blue');
-  });
-}
 function setRecurPill(val) {
   fRecur = val;
   document.querySelectorAll('#recur-pills .pill').forEach(p => {
@@ -2935,7 +2894,6 @@ function setRecurPill(val) {
 }
 
 pillSetup('horizon-pills', 'fHorizon', setHorizonPill);
-pillSetup('context-pills', 'fContext', setContextPill);
 pillSetup('recur-pills',   'fRecur',   setRecurPill);
 
 
@@ -3341,20 +3299,6 @@ function handleQuickOverlayClick(e) {
 
 
 // ── QUICK-CAPTURE PARSER (natürliche Sprache → Felder) ──
-const QC_CTX_SYN = {
-  telefon:'phone', telefonieren:'phone', anrufen:'phone', tel:'phone', call:'phone', phone:'phone',
-  pc:'pc', computer:'pc', rechner:'pc',
-  unterwegs:'mobile', mobil:'mobile',
-  team:'team',
-  recherche:'research', research:'research',
-  unterlagen:'docs', dokumente:'docs', docs:'docs',
-  it:'it', entwicklung:'it', code:'it', coding:'it',
-  fokus:'focus', focus:'focus', deepwork:'focus',
-  absprache:'talk', talk:'talk', besprechen:'talk',
-  lexware:'lexware',
-  schnell:'quick', quick:'quick',
-  people:'people', peoplepleasing:'people',
-};
 const QC_WEEKDAYS = {
   sonntag:0, montag:1, dienstag:2, mittwoch:3, donnerstag:4, freitag:5, samstag:6, sonnabend:6,
 };
@@ -3367,15 +3311,7 @@ function qcPad(s){ return String(s).padStart(2,'0'); }
 
 function parseQuickInput(text) {
   let s = ' ' + (text || '') + ' ';
-  const res = { title:'', due:null, due_time:null, horizon:null, context:null, projectId:null };
-
-  // 3) Kontext @wort
-  const ctxM = s.match(/(^|\s)@([a-zäöüß]+)/i);
-  if (ctxM) {
-    const key = QC_CTX_SYN[ctxM[2].toLowerCase()];
-    if (key) res.context = key;
-    s = s.replace(ctxM[0], ctxM[1]); // Token entfernen, führendes Leerzeichen erhalten
-  }
+  const res = { title:'', due:null, due_time:null, horizon:null, projectId:null };
 
   // 4) Projekt +name (gegen bestehende Projekte matchen)
   const projM = s.match(/(^|\s)\+([a-zäöüß0-9][\wäöüß-]*)/i);
@@ -3475,7 +3411,6 @@ function renderQuickPreview() {
     chips += '<span class="qc-chip">🕐 ' + p.due_time + '</span>';
   }
   if (p.horizon && !p.due) chips += '<span class="qc-chip">' + (horizonLbl[p.horizon]||p.horizon) + '</span>';
-  if (p.context) { const cl = { focus:'🧠 Fokus', quick:'⚡ 10 Min', phone:'📞 Tel', mobile:'🚶 Unterwegs', team:'👥 Team', research:'📋 Recherche', docs:'📂 Unterlagen', it:'📲 IT', pc:'💻 PC', talk:'💬 Absprache', lexware:'💸 Lexware', people:'😬 people pleasing' }; chips += '<span class="qc-chip">' + (cl[p.context]||p.context) + '</span>'; }
   if (p.projectId && typeof projects !== 'undefined') { const pr = projects.find(x=>x.id===p.projectId); if (pr) chips += '<span class="qc-chip" style="border-color:'+pr.color+';color:'+pr.color+';">📁 '+escHtml(pr.name)+'</span>'; }
   prev.innerHTML = '<div class="qc-prev-title">' + (p.title ? escHtml(p.title) : '<span style="color:var(--muted);">(kein Titel)</span>') + '</div>' + (chips ? '<div class="qc-chips">' + chips + '</div>' : '');
 }
@@ -3514,7 +3449,7 @@ function saveQuickTask() {
     due_time:  p.due_time,
     impact:    null,
     eisen:     null,
-    context:   p.context,
+    context:   null,
     effort:    null,
     energy:    null,
     project:   null,
@@ -3638,7 +3573,7 @@ function saveStartedTask() {
     id: 'T' + Date.now(), title: p.title || raw, note: null,
     horizon: 'today', due: p.due, due_time: p.due_time,
     impact: null, eisen: null,
-    context: p.context, effort: null, energy: null, projectId: p.projectId,
+    context: null, effort: null, energy: null, projectId: p.projectId,
     frog: false, dread: null, recurring: 'none', recurDays: null,
     waiting: false, started: true, startedAt: new Date().toISOString(), created: todayStr(),
   });
@@ -3730,7 +3665,7 @@ applyFocusMode();
 
 
 // ── FILTER ──
-let activeFilters = { eisen: [], context: [], type: [] };
+let activeFilters = { eisen: [], type: [] };
 let filterProjectId = null;
 
 function toggleFilterPanel(e) {
@@ -3783,7 +3718,7 @@ function toggleProjectFilter(id) {
 }
 
 function updateFilterUI() {
-  ['eisen','context','type'].forEach(cat => {
+  ['eisen','type'].forEach(cat => {
     document.querySelectorAll(`#fp-${cat} .filter-pill`).forEach(p => {
       p.classList.toggle('active', activeFilters[cat].includes(p.dataset.val));
     });
@@ -3796,7 +3731,7 @@ function updateFilterUI() {
 }
 
 function clearAllFilters() {
-  activeFilters = { eisen: [], context: [], type: [] };
+  activeFilters = { eisen: [], type: [] };
   filterProjectId = null;
   updateFilterUI();
   document.getElementById('filter-panel')?.classList.remove('open');
@@ -3807,7 +3742,6 @@ function applyFilters(tasks) {
   if (!Object.values(activeFilters).some(a => a.length > 0) && !filterProjectId) return tasks;
   return tasks.filter(t => {
     if (activeFilters.eisen.length > 0  && !activeFilters.eisen.includes(String(t.eisen||0)))            return false;
-    if (activeFilters.context.length > 0 && !activeFilters.context.includes(t.context||''))              return false;
     if (activeFilters.type.includes('recurring') && (!t.recurring || t.recurring === 'none'))            return false;
     if (activeFilters.type.includes('due')       && !t.due)                                              return false;
     if (filterProjectId && t.projectId !== filterProjectId)                                              return false;
@@ -3960,7 +3894,7 @@ function openInlineProjectModal() {
     due:       document.getElementById('f-due').value,
     projectId: document.getElementById('f-project').value,
     horizon:   fHorizon, eisen: fEisen,
-    context:   fContext, recur:  fRecur,
+    recur:  fRecur,
   };
   closeModal();
   setTimeout(() => openProjectModal(null), 120);
@@ -4400,7 +4334,7 @@ function ideaToTask(id) {
     frog: false, dread: null, recurring: 'none', recurDays: null, waiting: false,
     created: todayStr(),
   };
-  // War die Idee vorher eine Aufgabe: Projekt, Kontext, Termin usw. zurückholen (neue ID, kein Konflikt mit Lösch-Marker)
+  // War die Idee vorher eine Aufgabe: Projekt, Termin usw. zurückholen (neue ID, kein Konflikt mit Lösch-Marker)
   const prev = i.fromTask || {};
   const { id: _oldId, deleted: _d, deletedAt: _da, movedToIdea: _m, ...prevFields } = prev;
   if (prevFields.projectId && !projects.some(p => p.id === prevFields.projectId)) prevFields.projectId = null;
@@ -4827,21 +4761,6 @@ function authSignOut() {
     </div>
   </div>
   <div class="filter-section">
-    <div class="filter-section-label">Kontext</div>
-    <div class="filter-pills" id="fp-context">
-      <span class="filter-pill" data-val="phone"  onclick="toggleFilter('context','phone')">📞 Tel</span>
-      <span class="filter-pill" data-val="mobile" onclick="toggleFilter('context','mobile')">🚶 Unterwegs</span>
-      <span class="filter-pill" data-val="team"   onclick="toggleFilter('context','team')">👥 Team</span>
-      <span class="filter-pill" data-val="research" onclick="toggleFilter('context','research')">📋 Recherche</span>
-      <span class="filter-pill" data-val="docs" onclick="toggleFilter('context','docs')">📂 Unterlagen</span>
-      <span class="filter-pill" data-val="it" onclick="toggleFilter('context','it')">📲 IT-Entwicklung</span>
-      <span class="filter-pill" data-val="pc" onclick="toggleFilter('context','pc')">💻 Am PC</span>
-      <span class="filter-pill" data-val="talk" onclick="toggleFilter('context','talk')">💬 Absprache</span>
-      <span class="filter-pill" data-val="lexware" onclick="toggleFilter('context','lexware')">💸 Lexware</span>
-      <span class="filter-pill" data-val="people"  onclick="toggleFilter('context','people')">😬 people pleasing</span>
-    </div>
-  </div>
-  <div class="filter-section">
     <div class="filter-section-label">Typ</div>
     <div class="filter-pills" id="fp-type">
       <span class="filter-pill" data-val="recurring" onclick="toggleFilter('type','recurring')">↻ Wiederkehrend</span>
@@ -4910,7 +4829,7 @@ function authSignOut() {
     <button class="quick-save-btn" id="quick-save-btn" onclick="quickSubmit()">✓ Speichern</button>
     <div class="quick-hint">
       <span><kbd>Enter</kbd> speichern &nbsp;·&nbsp; <kbd>Esc</kbd> schließen</span>
-      <span>@kontext · +projekt · morgen · 14 uhr</span>
+      <span>+projekt · morgen · 14 uhr</span>
     </div>
   </div>
 </div>

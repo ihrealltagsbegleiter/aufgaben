@@ -784,6 +784,27 @@ input[type=number] { max-width: 80px; text-align: center; }
 .qe-date-row input[type=time] { flex: 0 0 auto; width: 84px !important; font-size: 0.8rem; }
 .qe-date-row .qe-clear { flex: 0 0 auto; padding: 4px 9px; }
 .qe-label { font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+/* ── Mehrfachauswahl ── */
+.sel-toolbar { display: flex; gap: 6px; justify-content: flex-end; margin-bottom: 8px; flex-wrap: wrap; }
+.select-mode .task-card { cursor: pointer; }
+.select-mode .task-card select, .select-mode .task-card .task-expand-btn, .select-mode .wq-row { pointer-events: none; }
+.select-mode .task-card .task-check { border-style: dashed; }
+.task-card.sel-on { border-color: var(--accent) !important; background: rgba(57,255,20,.07) !important; }
+.task-card.sel-on .task-check { background: var(--accent); border-color: var(--accent); border-style: solid; }
+.select-mode #fab { display: none !important; }
+.sel-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; background: var(--surface); border-top: 2px solid var(--accent); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 24px rgba(0,0,0,.35); }
+.sel-bar-head { font-size: 0.85rem; color: var(--text); margin-bottom: 8px; }
+.sel-bar-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sel-bar-row select, .sel-date { background: var(--surface2); color: var(--text); border: 1px solid var(--border2); border-radius: var(--r); padding: 8px; font-size: 0.85rem; width: 100%; box-sizing: border-box; }
+.sel-bar-row select:disabled, .sel-date.disabled { opacity: 0.45; }
+.sel-date { position: relative; display: flex; align-items: center; cursor: pointer; }
+.sel-date input, .wq-pick input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.select-mode .content { padding-bottom: 150px; }
+/* ── Nachhaken-Schnellaktionen ── */
+.wq-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.wq-row .qe-btn { font-size: 0.78rem; padding: 5px 10px; }
+.wq-done { border-color: var(--accent2); color: var(--accent2); }
+.wq-pick { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
 /* ── Warteliste-Hinweis, Suche: Ideen ── */
 .wait-summary { font-size: 0.82rem; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 8px 12px; margin-bottom: 10px; }
 .search-group-label { font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 12px 4px 4px; }
@@ -1808,6 +1829,11 @@ function setPlannedSub(sub) { plannedSub = sub; renderList(); }
 
 
 function renderList() {
+  renderListInner();
+  selAfterRender();
+}
+
+function renderListInner() {
   const subnav = document.getElementById('subnav');
   // Sammel-Ansicht "Geplant": Sub-Horizont über Segment-Umschalter
   if (currentTab === 'planned') {
@@ -2004,6 +2030,11 @@ function taskCard(task, isRecurring = false) {
         </div>
         ${note}
         ${waitInfo}
+        ${task.waiting && currentTab === 'waiting' ? `<div class="wq-row">
+          <button class="qe-btn wq-done" onclick="waitFeedback('${task.id}',event)" title="Rückmeldung ist da – zurück in den Zeitraum">✓ Rückmeldung da</button>
+          <button class="qe-btn" onclick="waitSnooze('${task.id}',3,event)" title="In 3 Tagen erneut nachhaken – bleibt in Warten">+3 Tage</button>
+          <label class="qe-btn wq-pick" onclick="event.stopPropagation()" title="Nachhak-Datum wählen – bleibt in Warten">📅 Datum<input type="date" value="${task.waitingDue || ''}" onclick="event.stopPropagation(); try{this.showPicker()}catch(e){}" onchange="waitSetDue('${task.id}',this.value)"/></label>
+        </div>` : ''}
         ${tags && !expanded ? `<div class="task-meta">${tags}</div>` : ''}
         ${actions}
       </div>
@@ -2064,6 +2095,107 @@ function qeSetField(id, field, value, e) {
   save(tasks);
   // Horizont-Änderung: vollständiges render() damit Tab-Badges + AutoEscalate aktualisiert
   if (field === 'horizon') render(); else renderList();
+}
+
+// ── MEHRFACHAUSWAHL: mehrere Aufgaben markieren und in einem Rutsch zuordnen ──
+let selectMode = false;
+const selectedIds = new Set();
+const SEL_TABS = ['inbox', 'overdue', 'loops', 'today', 'planned', 'week', 'month', 'later', 'maybe', 'waiting', 'recurring'];
+
+function selAfterRender() {
+  const list = document.getElementById('task-list');
+  if (!list) return;
+  const usable = SEL_TABS.includes(currentTab) && list.querySelector('.task-card');
+  if (!usable && selectMode) { selExit(true); return; }
+  if (usable) {
+    const bar = document.createElement('div');
+    bar.className = 'sel-toolbar';
+    bar.innerHTML = selectMode
+      ? `<button class="qe-btn" onclick="selAll(event)">☑ Alle in dieser Liste</button><button class="qe-btn" onclick="selExit()">✕ Auswahl beenden</button>`
+      : `<button class="qe-btn" onclick="selEnter(event)">☑ Mehrere auswählen</button>`;
+    list.prepend(bar);
+  }
+  if (selectMode) {
+    const visible = new Set([...list.querySelectorAll('.task-card')].map(c => c.id.replace('card-', '')));
+    [...selectedIds].forEach(id => { if (!visible.has(id)) selectedIds.delete(id); });
+    list.querySelectorAll('.task-card').forEach(c => c.classList.toggle('sel-on', selectedIds.has(c.id.replace('card-', ''))));
+  }
+  document.body.classList.toggle('select-mode', selectMode);
+  selRenderBar();
+}
+function selEnter(ev) {
+  if (ev) ev.stopPropagation();
+  selectMode = true; selectedIds.clear(); expandedIds.clear();
+  renderList();
+}
+function selExit(silent) {
+  selectMode = false; selectedIds.clear();
+  document.body.classList.remove('select-mode');
+  selRenderBar();
+  if (silent !== true) renderList();
+}
+function selAll(ev) {
+  if (ev) ev.stopPropagation();
+  const cards = [...document.querySelectorAll('#task-list .task-card')].map(c => c.id.replace('card-', ''));
+  const all = cards.every(id => selectedIds.has(id));
+  cards.forEach(id => all ? selectedIds.delete(id) : selectedIds.add(id));
+  renderList();
+}
+function selToggle(id) {
+  selectedIds.has(id) ? selectedIds.delete(id) : selectedIds.add(id);
+  const c = document.getElementById('card-' + id);
+  if (c) c.classList.toggle('sel-on', selectedIds.has(id));
+  selRenderBar();
+}
+// Im Auswahlmodus: jeder Tipp auf eine Karte markiert sie (statt abhaken/aufklappen/bearbeiten)
+document.getElementById('task-list')?.addEventListener('click', e => {
+  if (!selectMode) return;
+  if (e.target.closest('.sel-toolbar')) return;
+  const card = e.target.closest('.task-card');
+  if (!card) return;
+  e.preventDefault(); e.stopPropagation();
+  selToggle(card.id.replace('card-', ''));
+}, true);
+
+function selRenderBar() {
+  let bar = document.getElementById('sel-bar');
+  if (!selectMode) { if (bar) bar.remove(); return; }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'sel-bar'; bar.className = 'sel-bar'; document.body.appendChild(bar); }
+  const n = selectedIds.size;
+  const projOpts = projects.slice().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'))
+    .map(p => `<option value="${p.id}">📁 ${escHtml(p.name)}</option>`).join('');
+  const dis = n ? '' : ' disabled';
+  bar.innerHTML = `<div class="sel-bar-head">${n ? `<b>${n}</b> ausgewählt` : 'Aufgaben antippen zum Markieren'}</div>
+    <div class="sel-bar-row">
+      <select${dis} onchange="selApply('horizon', this.value); this.selectedIndex = 0;"><option value="" selected disabled>Zeitraum…</option>
+        <option value="today">Heute</option><option value="week">Woche</option><option value="month">Monat</option><option value="later">Später</option><option value="maybe">Vielleicht</option><option value="inbox">📥 Eingang</option></select>
+      <select${dis} onchange="selApply('projectId', this.value); this.selectedIndex = 0;"><option value="" selected disabled>Projekt…</option><option value="__none__">Ohne Projekt</option>${projOpts}</select>
+      <select${dis} onchange="selApply('eisen', this.value); this.selectedIndex = 0;"><option value="" selected disabled>Priorität…</option>
+        <option value="1">QI · Sofort</option><option value="2">QII · Planen</option><option value="3">QIII · Delegieren</option><option value="4">QIV · Eliminieren</option><option value="0">Ohne Priorität</option></select>
+      <label class="sel-date${n ? '' : ' disabled'}">📅 Datum<input type="date"${dis} onchange="if (this.value) selApply('due', this.value); this.value='';" onclick="try{this.showPicker()}catch(e){}"/></label>
+    </div>`;
+}
+function selApply(field, value) {
+  const ids = [...selectedIds];
+  if (!ids.length || value === '' || value == null) return;
+  const prev = [];
+  let label = '';
+  ids.forEach(id => {
+    const t = tasks.find(x => x.id === id);
+    if (!t) return;
+    prev.push({ id, horizon: t.horizon ?? null, projectId: t.projectId ?? null, eisen: t.eisen ?? null, due: t.due ?? null });
+    if (field === 'horizon') t.horizon = value === 'inbox' ? null : value;
+    if (field === 'projectId') t.projectId = value === '__none__' ? null : value;
+    if (field === 'eisen') t.eisen = value === '0' ? null : parseInt(value, 10);
+    if (field === 'due') t.due = value;
+  });
+  if (field === 'horizon') label = { today: 'Heute', week: 'Woche', month: 'Monat', later: 'Später', maybe: 'Vielleicht', inbox: 'Eingang' }[value];
+  if (field === 'projectId') { const p = projects.find(x => x.id === value); label = p ? '📁 ' + p.name : 'Ohne Projekt'; }
+  if (field === 'eisen') label = value === '0' ? 'Ohne Priorität' : 'Q' + ['', 'I', 'II', 'III', 'IV'][parseInt(value, 10)];
+  if (field === 'due') label = '📅 ' + value.split('-').reverse().join('.');
+  save(tasks);
+  render();
+  offerUndo(`${prev.length} Aufgabe${prev.length === 1 ? '' : 'n'} → ${label}`, { kind: 'bulk', prev });
 }
 
 // ── INLINE TITLE EDIT ──
@@ -2218,7 +2350,13 @@ function undoLast(ev) {
   hideToast();
   if (!u) return;
   undoRemoveLog(u.logId);
-  if (u.kind === 'recurring') {
+  if (u.kind === 'bulk') {
+    u.prev.forEach(p => { const t = tasks.find(x => x.id === p.id); if (t) Object.assign(t, { horizon: p.horizon, projectId: p.projectId, eisen: p.eisen, due: p.due }); });
+    save(tasks);
+  } else if (u.kind === 'wait') {
+    const t = tasks.find(x => x.id === u.id);
+    if (t) { Object.assign(t, u.prevFields); save(tasks); }
+  } else if (u.kind === 'recurring') {
     const rt = tasks.find(t => t.id === u.id);
     if (rt && (rt.due || null) !== (u.prevDue || null)) { rt.due = u.prevDue || null; save(tasks); }
     const done = loadDone();
@@ -2852,6 +2990,7 @@ function ttDone() {
 function switchTab(tab) {
   currentTab = tab;
   currentProjectFilter = null;
+  if (selectMode) { selectMode = false; selectedIds.clear(); selRenderBar(); }
   expandedIds.clear();
   document.querySelectorAll('.nav-item[data-tab]').forEach(el => {
     el.classList.toggle('active', el.dataset.tab === tab);
@@ -3237,6 +3376,37 @@ function saveWait() {
   expandedIds.delete(waitingTaskId);
   showToast('⏳ Zurückgestellt');
   render();
+}
+
+// Nachhaken-Schnellaktionen (Warteliste). Verschieben lässt die Aufgabe in „Warten“.
+function waitPrev(t) { return { waiting: t.waiting, waitingFor: t.waitingFor ?? null, waitingDue: t.waitingDue ?? null, waitingNote: t.waitingNote ?? null, waitingSince: t.waitingSince ?? null }; }
+function waitSnooze(id, days, e) {
+  if (e) e.stopPropagation();
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  const prevFields = waitPrev(t);
+  const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + days);
+  t.waitingDue = localDateStr(d);
+  save(tasks); render();
+  offerUndo(`⏳ Nachhaken am ${t.waitingDue.split('-').reverse().join('.')}`, { kind: 'wait', id, prevFields });
+}
+function waitSetDue(id, value) {
+  const t = tasks.find(x => x.id === id);
+  if (!t || !value) return;
+  const prevFields = waitPrev(t);
+  t.waitingDue = value;
+  save(tasks); render();
+  offerUndo(`⏳ Nachhaken am ${value.split('-').reverse().join('.')}`, { kind: 'wait', id, prevFields });
+}
+function waitFeedback(id, e) {
+  if (e) e.stopPropagation();
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  const prevFields = waitPrev(t);
+  Object.assign(t, { waiting: false, waitingFor: null, waitingDue: null, waitingNote: null, waitingSince: null });
+  save(tasks); expandedIds.delete(id); render();
+  const where = { today: 'Heute', week: 'Woche', month: 'Monat', later: 'Später', maybe: 'Vielleicht' }[t.horizon] || 'Eingang';
+  offerUndo(`✓ Rückmeldung da – zurück in ${where}`, { kind: 'wait', id, prevFields });
 }
 
 function unWaitTask(id, e) {
@@ -3793,7 +3963,7 @@ function toggleFilterPanel(e) {
   panel.style.right = (window.innerWidth - rect.right) + 'px';
   const pp = document.getElementById('fp-project');
   if (pp) {
-    pp.innerHTML = projects.filter(p => p.status !== 'done').map(p =>
+    pp.innerHTML = `<span class="filter-pill${filterProjectId==='__none__'?' active':''}" data-val="__none__" onclick="toggleProjectFilter('__none__')">∅ Ohne Projekt</span>` + projects.filter(p => p.status !== 'done').map(p =>
       `<span class="filter-pill${filterProjectId===p.id?' active':''}" data-val="${p.id}"
         onclick="toggleProjectFilter('${p.id}')"
         style="${filterProjectId===p.id?'border-color:'+p.color+';color:'+p.color+';':''}">
@@ -3860,7 +4030,8 @@ function applyFilters(tasks) {
     if (activeFilters.eisen.length > 0  && !activeFilters.eisen.includes(String(t.eisen||0)))            return false;
     if (activeFilters.type.includes('recurring') && (!t.recurring || t.recurring === 'none'))            return false;
     if (activeFilters.type.includes('due')       && !t.due)                                              return false;
-    if (filterProjectId && t.projectId !== filterProjectId)                                              return false;
+    if (filterProjectId === '__none__') { if (t.projectId && projects.some(p => p.id === t.projectId)) return false; }
+    else if (filterProjectId && t.projectId !== filterProjectId)                                         return false;
     return true;
   });
 }
@@ -4044,6 +4215,7 @@ function hideToast() {
 
 // ── KEYBOARD ──
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && selectMode) selExit();
   if (e.key === 'Escape') { closeModal(); closeProjectModal(); closeWaitModal(); closeQuick(); closeSearch(); }
   if (e.target.matches('input,textarea,select') || e.target.isContentEditable) return;
   if (document.activeElement && document.activeElement !== document.body && document.activeElement !== document.documentElement) return;
@@ -4943,8 +5115,9 @@ function authSignOut() {
     <span class="filter-clear" onclick="clearAllFilters()">Alle zurücksetzen</span>
   </div>
   <div class="filter-section">
-    <div class="filter-section-label">Eisenhower</div>
+    <div class="filter-section-label">Priorität (Eisenhower)</div>
     <div class="filter-pills" id="fp-eisen">
+      <span class="filter-pill" data-val="0" onclick="toggleFilter('eisen','0')">∅ Ohne Priorität</span>
       <span class="filter-pill" data-val="1" onclick="toggleFilter('eisen','1')">QI</span>
       <span class="filter-pill" data-val="2" onclick="toggleFilter('eisen','2')">QII</span>
       <span class="filter-pill" data-val="3" onclick="toggleFilter('eisen','3')">QIII</span>

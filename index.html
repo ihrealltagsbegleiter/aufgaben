@@ -1442,14 +1442,43 @@ async function sbUpsertNow(table, rows) {
       method: 'POST',
       body: JSON.stringify(rows)
     });
-    if (!res.ok) { pendingPush = true; setSyncStatus('error'); console.warn('Sync rejected:', table, res.status); return false; }
+    if (!res.ok) {
+      pendingPush = true; setSyncStatus('error');
+      let detail = '';
+      try { const b = await res.text(); try { const j = JSON.parse(b); detail = [j.code, j.message || j.msg || j.error, j.details, j.hint].filter(Boolean).join(' · '); } catch { detail = b; } } catch {}
+      console.warn('Sync rejected:', table, res.status, detail);
+      reportSyncError(`${table}: HTTP ${res.status}${detail ? ' – ' + detail : ''}`, rows.length);
+      return false;
+    }
     return true;
   } catch(e) {
     pendingPush = true;
     setSyncStatus(navigator.onLine ? 'error' : 'offline');
     console.warn('Sync error:', table, e);
+    if (navigator.onLine) reportSyncError(`${table}: ${e && e.message ? e.message : e}`, rows.length);
     return false;
   }
+}
+
+// DIAGNOSE 11/2026: Genaue Supabase-Fehlermeldung sichtbar machen (statt nur „Sync-Fehler“).
+// Gedrosselt, damit Auto-Saves nicht im Sekundentakt Meldungen erzeugen.
+let lastSyncErrorAt = 0;
+window.lastSyncError = '';
+function reportSyncError(text, count) {
+  window.lastSyncError = new Date().toLocaleTimeString('de-DE') + ' ' + text + ` (${count} Zeilen)`;
+  if (Date.now() - lastSyncErrorAt < 8000) return;
+  lastSyncErrorAt = Date.now();
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = '';
+  const head = document.createElement('div'); head.style.fontWeight = '600'; head.textContent = '⚠ Sync abgelehnt – bitte Screenshot schicken';
+  const body = document.createElement('div'); body.style.cssText = 'font-size:0.78rem;margin-top:4px;word-break:break-word;'; body.textContent = window.lastSyncError.slice(0, 400);
+  const btns = document.createElement('div'); btns.className = 'toast-btns';
+  const ok = document.createElement('button'); ok.className = 'qe-btn'; ok.textContent = 'OK'; ok.onclick = hideToast;
+  btns.appendChild(ok); t.append(head, body, btns);
+  t.classList.add('show', 'toast-action');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show', 'toast-action'), 20000);
 }
 
 function sbUpsertAll(table, items) {
@@ -4717,7 +4746,8 @@ async function manualSync() {
     showToast('✅ Sync abgeschlossen');
   } catch(e) {
     setSyncStatus(navigator.onLine ? 'error' : 'offline');
-    showToast('❌ Sync fehlgeschlagen');
+    // Diagnose-Meldung nicht überschreiben, falls gerade eine angezeigt wurde
+    if (Date.now() - lastSyncErrorAt > 8000) showToast('❌ Sync fehlgeschlagen' + (window.lastSyncError ? ' – ' + window.lastSyncError.slice(0, 160) : ''));
   } finally {
     if (btn) { btn.style.opacity = ''; btn.style.pointerEvents = ''; }
   }

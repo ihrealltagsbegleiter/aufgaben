@@ -779,6 +779,9 @@ input[type=number] { max-width: 80px; text-align: center; }
 /* ── Fortschritt in der Titelzeile ── */
 .task-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .task-title-row .task-title { flex: 1; min-width: 0; }
+/* ── Warte-Aufgaben in der Standardkarte ── */
+.waiting-followup { font-size: 0.75rem; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+.task-card.wait-overdue { border-left: 3px solid var(--danger); }
 /* ── Ideen ── */
 .idea-add { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 .idea-input { width: 100%; box-sizing: border-box; background: var(--surface2); color: var(--text); border: 1px solid var(--border2); border-radius: var(--r); padding: 10px 12px; font: inherit; font-size: 0.92rem; line-height: 1.4; resize: vertical; }
@@ -1855,9 +1858,22 @@ function taskCard(task, isRecurring = false) {
   const dueTagLabel = due ? `📅 ${due.label}` : '📅 + Datum/Zeit';
   const dueTagCls = due ? `due-tag ${due.cls} tag-clickable` : 'tag tag-clickable';
   const dueTagStyle = due ? '' : 'color:var(--muted);border-style:dashed;';
-  if (!task.waiting) {
+  if (!task.waiting || due) {
     tags += `<span class="${dueTagCls}" style="${dueTagStyle}" onclick="qeOpenField('${task.id}','due',event)">${dueTagLabel}</span>`;
   }
+  // Warte-Details (seit wann, Notiz zum Warten) – bisher nur in der alten Wartekarte sichtbar
+  // auch im Fokus-Modus sichtbar (keine .task-meta), damit Nachhaken nicht untergeht
+  const wDiff = task.waiting && task.waitingDue ? diffDays(task.waitingDue) : null;
+  const waitOverdue = wDiff !== null && wDiff < 0;
+  const waitParts = [];
+  if (task.waiting) {
+    if (waitOverdue) waitParts.push(`<span style="color:var(--danger);">🔴 Nachhaken überfällig (${Math.abs(wDiff)} T)</span>`);
+    else if (wDiff === 0) waitParts.push(`<span style="color:var(--today);">🔵 Heute nachhaken</span>`);
+    else if (task.waitingDue) waitParts.push(`Nachhaken ${task.waitingDue.split('-').reverse().join('.')}`);
+    if (task.waitingSince) waitParts.push('seit ' + task.waitingSince.split('-').reverse().join('.'));
+    if (task.waitingNote) waitParts.push(escHtml(task.waitingNote));
+  }
+  const waitInfo = waitParts.length ? `<div class="waiting-followup">${waitParts.join(' · ')}</div>` : '';
 
   let actions = '';
   if (expanded) {
@@ -1904,7 +1920,7 @@ function taskCard(task, isRecurring = false) {
     const noteVal = escHtml(task.note || '');
 
     const waitBtn = task.waiting
-      ? `<button class="task-action-btn" style="color:var(--accent2);border-color:var(--accent2);" onclick="unWaitTask('${tid}',event)">▶ Reaktivieren</button>`
+      ? `<button class="task-action-btn" style="color:var(--accent2);border-color:var(--accent2);" onclick="unWaitTask('${tid}',event)">▶ Reaktivieren</button><button class="task-action-btn" onclick="openWaitModal('${tid}',event)">⏳ Warten bearbeiten</button>`
       : `<button class="task-action-btn" onclick="openWaitModal('${tid}',event)">⏳ Warten auf…</button>`;
 
     const af = activeQeField;
@@ -1944,7 +1960,7 @@ function taskCard(task, isRecurring = false) {
 
   const note = (task.note && expanded) ? `<div class="task-note">${escHtml(task.note)}</div>` : '';
 
-  return `<div class="task-card urgency-${urg}${task.started ? ' is-started' : ''}${expanded ? ' expanded' : ''}" id="card-${task.id}" onclick="toggleExpand('${task.id}',event)">
+  return `<div class="task-card urgency-${urg}${task.started ? ' is-started' : ''}${waitOverdue ? ' wait-overdue' : ''}${expanded ? ' expanded' : ''}" id="card-${task.id}" onclick="toggleExpand('${task.id}',event)">
     ${task.recurring && task.recurring !== 'none' ? '<div class="recurring-dot"></div>' : ''}
     <div class="task-top">
       <div class="task-check ${''}" onclick="checkTask('${task.id}',event)"></div>
@@ -1954,6 +1970,7 @@ function taskCard(task, isRecurring = false) {
           <div class="task-title" onclick="startInlineEdit('${task.id}',event)">${escHtml(task.title)}</div>
         </div>
         ${note}
+        ${waitInfo}
         ${tags ? `<div class="task-meta">${tags}</div>` : ''}
         ${actions}
       </div>
@@ -3299,38 +3316,7 @@ function renderWaitingTab() {
   let html = '';
   Object.entries(byPerson).forEach(([person, ts]) => {
     html += `<div class="section-header"><span class="section-label">⏳ ${escHtml(person)}</span><div class="section-line"></div></div>`;
-    ts.forEach(t => {
-      const wd = t.waitingDue ? diffDays(t.waitingDue) : null;
-      const isOverdue = wd !== null && wd < 0;
-      const isToday   = wd === 0;
-      const expanded  = expandedIds.has(t.id);
-
-      let dueLine = '';
-      if (t.waitingDue) {
-        if (isOverdue) dueLine = `<span style="color:var(--danger);font-size:0.75rem;">🔴 Nachhaken überfällig (${Math.abs(wd)}T)</span>`;
-        else if (isToday) dueLine = `<span style="color:var(--today);font-size:0.75rem;">🔵 Nachhaken heute</span>`;
-        else dueLine = `<span style="color:var(--muted);font-size:0.75rem;">📅 Nachhaken: ${t.waitingDue.split('-').reverse().join('.')}</span>`;
-      }
-
-      const since = t.waitingSince ? `seit ${t.waitingSince.split('-').reverse().join('.')}` : '';
-
-      html += `<div class="waiting-card ${isOverdue ? 'overdue-wait' : ''}" onclick="toggleExpand('${t.id}',event)">
-        <div class="task-top">
-          <div class="task-check" onclick="checkTask('${t.id}',event)"></div>
-          <div class="task-body">
-            <div class="task-title">${escHtml(t.title)}</div>
-            ${since ? `<div class="waiting-followup">${since}</div>` : ''}
-            ${t.waitingNote ? `<div class="waiting-followup">${escHtml(t.waitingNote)}</div>` : ''}
-            <div class="task-meta" style="margin-top:6px;">${dueLine}</div>
-            ${expanded ? `<div class="task-actions" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
-              <button class="task-action-btn" style="color:var(--accent2);border-color:var(--accent2);" onclick="unWaitTask('${t.id}',event)">▶ Reaktivieren</button>
-              <button class="task-action-btn" onclick="openWaitModal('${t.id}',event)">✏️ Bearbeiten</button>
-              <button class="task-action-btn del" onclick="deleteTask('${t.id}',event)">🗑</button>
-            </div>` : ''}
-          </div>
-        </div>
-      </div>`;
-    });
+    ts.forEach(t => { html += taskCard(t); });
   });
 
   list.innerHTML = html;

@@ -729,22 +729,7 @@ input[type=number] { max-width: 80px; text-align: center; }
 .auth-btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
 .auth-error { font-size: 0.78rem; color: var(--danger); text-align: center; min-height: 18px; }
 .auth-hint { font-size: 0.7rem; color: var(--muted); text-align: center; margin-top: 8px; }
-/* ── Subtasks (Aufgaben-Zerlegung) ── */
-.st-progress { display:flex; align-items:center; gap:8px; margin-top:6px; }
-.st-bar { flex:1; height:5px; border-radius:3px; background:rgba(255,255,255,0.08); overflow:hidden; }
-.st-bar-fill { height:100%; border-radius:3px; background:var(--accent); transition:width 0.3s; }
-.st-count { font-size:0.72rem; color:var(--muted); white-space:nowrap; }
-.st-list { display:flex; flex-direction:column; gap:4px; width:100%; }
-.st-item { display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:7px; background:rgba(255,255,255,0.04); }
-.st-item.done .st-title { text-decoration:line-through; opacity:0.5; }
-.st-chk { width:17px; height:17px; min-width:17px; border:1.5px solid var(--muted); border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:10px; color:#0d1117; }
-.st-item.done .st-chk { background:var(--accent); border-color:var(--accent); }
-.st-title { flex:1; font-size:0.82rem; }
-.st-del { opacity:0.4; cursor:pointer; font-size:0.8rem; padding:2px 5px; }
-.st-del:hover { opacity:1; color:var(--danger); }
-.st-add-row { display:flex; gap:6px; margin-top:6px; width:100%; }
-.st-add-input { flex:1; min-width:0; background:var(--surface2); border:1px solid var(--border2); border-radius:7px; padding:6px 10px; color:var(--text); font-size:0.82rem; }
-.st-add-input:focus { outline:none; border-color:var(--accent); }
+
 /* ── Confetti (Belohnung) ── */
 .cf-p { position:fixed; width:8px; height:8px; pointer-events:none; z-index:9999; border-radius:2px; will-change:transform,opacity; }
 /* ── Task-Timer (visueller Countdown) ── */
@@ -784,23 +769,30 @@ input[type=number] { max-width: 80px; text-align: center; }
 .focus-mode .task-card.expanded .task-meta { display: flex !important; flex-wrap: wrap; }
 .focus-mode .task-card.expanded .task-meta-row { display: flex !important; }
 /* ── Kompaktere Aufgabenliste (06/2026) ── */
-.st-progress { margin-top: 4px; }
 .section-header { margin: 12px 0 6px; }
 .task-expand-btn { width: 26px; height: 24px; font-size: 0.75rem; align-self: center; }
 /* Fokus-Modus: maximale Dichte */
 .focus-mode .task-card { padding: 5px 8px; margin-bottom: 1px; }
 .focus-mode .task-top { gap: 8px; }
-.focus-mode .st-progress { margin-top: 2px; }
-.focus-mode .st-bar { height: 4px; }
 .focus-mode .task-expand-btn { width: 24px; height: 22px; }
 .focus-mode .section-header { margin: 10px 0 4px; }
 /* ── Fortschritt in der Titelzeile ── */
 .task-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .task-title-row .task-title { flex: 1; min-width: 0; }
-.st-progress.st-inline { margin-top: 0; flex-shrink: 0; gap: 5px; }
-.st-progress.st-inline .st-bar { flex: none; width: 44px; }
-.st-progress.st-inline .st-count { font-size: 0.68rem; }
-.focus-mode .st-progress.st-inline .st-bar { width: 36px; }
+/* ── Ideen ── */
+.idea-add { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.idea-input { width: 100%; box-sizing: border-box; background: var(--surface2); color: var(--text); border: 1px solid var(--border2); border-radius: var(--r); padding: 10px 12px; font: inherit; font-size: 0.92rem; line-height: 1.4; resize: vertical; }
+.idea-input:focus { outline: none; border-color: var(--accent); }
+.idea-save { align-self: flex-end; border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.idea-card { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--warn); border-radius: var(--r); padding: 10px 12px; margin-bottom: 8px; }
+.idea-card.editing { display: flex; flex-direction: column; gap: 8px; }
+.idea-text { font-size: 0.92rem; color: var(--text); line-height: 1.45; white-space: pre-wrap; word-break: break-word; cursor: text; }
+.idea-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.idea-date { font-size: 0.68rem; color: var(--muted); }
+.idea-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.idea-del { border-color: var(--danger); color: var(--danger); }
+.quick-alt-row { flex-wrap: wrap; }
+.quick-alt-row .quick-alt-btn { min-width: calc(50% - 4px); }
 /* ── Zen: Menüleisten oben ausblenden ── */
 .zen-mode .topbar { display: none; }
 .zen-mode .sidebar { display: none; }
@@ -847,7 +839,6 @@ body.light-mode .tt-float svg circle:first-child { stroke: rgba(0,0,0,.1); }
 /* ── Angefangen: sichtbar auch im Fokus-Modus (tag-unabhängig) ── */
 .task-card.is-started { border-left: 3px solid var(--warn); background: linear-gradient(90deg, var(--warn-bg) 0%, transparent 45%); }
 .loop-age { font-size: 0.68rem; color: var(--muted-lt); margin: -2px 0 6px 12px; }
-.st-title { cursor: text; }
 .quick-alt-btn.sel { border-color: var(--accent); color: var(--accent); background: rgba(57,255,20,.07); }
 body.light-mode .quick-alt-btn.sel { background: rgba(26,127,55,.08); }
 .loop-decide { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px 12px; }
@@ -947,6 +938,9 @@ body.light-mode .quick-alt-btn.sel { background: rgba(26,127,55,.08); }
       </div>
       <div class="nav-item" data-tab="focus" onclick="switchTab('focus')">
         <span class="ni-icon">⊞</span><span class="ni-label">Fokus</span>
+      </div>
+      <div class="nav-item" data-tab="ideas" onclick="switchTab('ideas')">
+        <span class="ni-icon">💡</span><span class="ni-label">Ideen</span><span class="ni-badge" id="badge-ideas">0</span>
       </div>
       <div class="nav-item" data-tab="deepwork" onclick="switchTab('deepwork')" style="display:none;">
         <span class="ni-icon">🎯</span><span class="ni-label">Deep Work</span>
@@ -1350,7 +1344,8 @@ async function sbPushAll() {
     sbUpsertNow('tasks',    allTaskRows),
     sbUpsertNow('projects', projects.map(p => ({ id: p.id, data: p }))),
     sbUpsertNow('done_log', Object.entries(loadDone()).map(([id, date]) => ({ id, data: { id, date } }))),
-    sbUpsertNow('log',      logEntries.slice(-500).map(e => ({ id: e.id, data: e })))
+    sbUpsertNow('log',      logEntries.slice(-500).map(e => ({ id: e.id, data: e }))),
+    sbUpsertNow('ideas',    ideas.map(i => ({ id: i.id, data: i })))
   ]);
   const allOk = results.every(Boolean);
   if (allOk) { pendingPush = false; savePendingTombstones({}); }
@@ -1359,11 +1354,12 @@ async function sbPushAll() {
 
 async function sbLoadAll() {
   try {
-    const [tRes, pRes, dRes, lRes] = await Promise.all([
+    const [tRes, pRes, dRes, lRes, iRes] = await Promise.all([
       sbFetch(`${SB_URL}/rest/v1/tasks?select=id,data,updated_at&order=updated_at.desc`),
       sbFetch(`${SB_URL}/rest/v1/projects?select=id,data,updated_at&order=updated_at.desc`),
       sbFetch(`${SB_URL}/rest/v1/done_log?select=id,data`),
-      sbFetch(`${SB_URL}/rest/v1/log?select=id,data&order=data->>completedAt.desc&limit=500`)
+      sbFetch(`${SB_URL}/rest/v1/log?select=id,data&order=data->>completedAt.desc&limit=500`),
+      sbFetch(`${SB_URL}/rest/v1/ideas?select=id,data`)
     ]);
     if (!tRes.ok || !pRes.ok || !dRes.ok) return false;
 
@@ -1414,7 +1410,24 @@ async function sbLoadAll() {
     const mergedLog = Object.values(logMap).sort((a,b) => a.completedAt.localeCompare(b.completedAt));
     localStorage.setItem(LOG_KEY, JSON.stringify(mergedLog));
 
-    return { tasks: mergedTasks, projects: mergedProjects, done: mergedDone, log: mergedLog };
+    // Ideen: neuere Änderung gewinnt; eine Löschung gewinnt immer (kein Wiederauferstehen)
+    let mergedIdeas = null;
+    if (iRes && iRes.ok) {
+      const remoteIdeas = (await iRes.json()).map(r => r.data).filter(Boolean);
+      const im = {};
+      loadIdeas().forEach(i => { im[i.id] = i; });
+      remoteIdeas.forEach(r => {
+        const l = im[r.id];
+        if (!l) { im[r.id] = r; return; }
+        if (l.deleted || r.deleted) { im[r.id] = Object.assign({}, (r.updatedAt || '') > (l.updatedAt || '') ? r : l, { deleted: true }); return; }
+        im[r.id] = (r.updatedAt || '') >= (l.updatedAt || '') ? r : l;
+      });
+      const gc = Date.now() - 30 * 24 * 60 * 60 * 1000; // Lösch-Marker nach 30 Tagen lokal verwerfen
+      mergedIdeas = Object.values(im).filter(i => !(i.deleted && new Date(i.updatedAt || 0).getTime() < gc));
+      localStorage.setItem(IDEAS_KEY, JSON.stringify(mergedIdeas));
+    }
+
+    return { tasks: mergedTasks, projects: mergedProjects, done: mergedDone, log: mergedLog, ideas: mergedIdeas };
   } catch(e) {
     console.warn('Remote load failed, using local:', e);
     return false;
@@ -1447,9 +1460,22 @@ async function sbUpsertTombstone(deletedTask) {
 }
 
 // ── STATE ──
+try { localStorage.removeItem('iab_anthropic_key_v1'); } catch (e) {} // KI-Zerlegung entfernt: Schlüssel nicht mehr auf dem Gerät lassen
 let tasks    = load();
 let projects = loadProjects();
 let logEntries = loadLog();
+
+// ── IDEEN (eigener Speicher, getrennt von Aufgaben) ──
+const IDEAS_KEY = 'iab_ideas_v1';
+function loadIdeas() {
+  try { return JSON.parse(localStorage.getItem(IDEAS_KEY) || '[]'); } catch { return []; }
+}
+let ideas = loadIdeas();
+function activeIdeas() { return ideas.filter(i => !i.deleted); }
+function saveIdeas() {
+  localStorage.setItem(IDEAS_KEY, JSON.stringify(ideas));
+  sbUpsertAll('ideas', ideas);
+}
 let currentTab = 'inbox';
 let plannedSub = 'week';   // Sub-Horizont in "Geplant": week|month|later|maybe
 let currentProjectFilter = null;
@@ -1650,6 +1676,8 @@ function updateBadges() {
   if (onav) onav.style.display = overdueCount > 0 ? '' : 'none';
   const pbadge = document.getElementById('badge-projects');
   if (pbadge) pbadge.textContent = projects.filter(p => p.status === 'active').length;
+  const ibadge = document.getElementById('badge-ideas');
+  if (ibadge) ibadge.textContent = activeIdeas().length;
 }
 
 function updateStats() {
@@ -1713,6 +1741,7 @@ function renderList() {
   if (currentTab === 'matrix') { renderMatrixTab(); return; }
   if (currentTab === 'overdue') { renderOverdueTab(); return; }
   if (currentTab === 'log') { renderLogTab(); return; }
+  if (currentTab === 'ideas') { renderIdeasTab(); return; }
   if (currentTab === 'deepwork') { renderDeepWorkTab(); return; }
   renderHorizonInto(currentTab);
 }
@@ -1897,9 +1926,6 @@ function taskCard(task, isRecurring = false) {
     <div class="qe-panel${isOpen('note')?' open':''}" id="qep-${tid}-note">
       <textarea class="qe-note-input" onclick="event.stopPropagation()" onchange="qeSetField('${tid}','note',this.value,event)" onblur="qeSetField('${tid}','note',this.value,event)">${noteVal}</textarea>
     </div>
-    <div class="qe-panel open" id="qep-${tid}-subtasks" style="display:block;">
-      ${stPanelHtml(task)}
-    </div>
     <div class="task-actions" style="margin-top:8px;">
       ${waitBtn}
       <button class="task-action-btn" style="color:var(--today);border-color:var(--today);" onclick="ttStart('${tid}',event)">⏱ Timer</button>
@@ -1919,7 +1945,6 @@ function taskCard(task, isRecurring = false) {
       <div class="task-body">
         <div class="task-title-row">
           <div class="task-title" onclick="startInlineEdit('${task.id}',event)">${escHtml(task.title)}</div>
-          ${stProgressHtml(task)}
         </div>
         ${note}
         ${tags ? `<div class="task-meta">${tags}</div>` : ''}
@@ -2058,11 +2083,6 @@ function checkTask(id, e) {
     done[task.id] = todayStr();
     saveDone(done);
     appendLog({ task, type: 'recurring' });
-    // Subtasks für nächsten Durchlauf zurücksetzen
-    if (Array.isArray(task.subtasks) && task.subtasks.length) {
-      task.subtasks.forEach(s => { s.done = false; });
-      save(tasks);
-    }
     fireConfetti(...cardCenter(id));
     expandedIds.delete(id);
     showToast('✓ Erledigt – erscheint wieder wenn fällig');
@@ -2120,107 +2140,6 @@ function setHorizonDirect(id, horizon, e) {
   render();
   const labels = { today: 'Heute', week: 'Diese Woche', month: 'Diesen Monat', later: 'Irgendwann', maybe: 'Vielleicht nie' };
   showToast(`→ ${labels[horizon]}`);
-}
-
-// ── SUBTASKS (Aufgaben-Zerlegung gegen Overwhelm) ──
-function stList(t) { return Array.isArray(t.subtasks) ? t.subtasks : []; }
-
-function stProgressHtml(t) {
-  const st = stList(t);
-  if (!st.length) return '';
-  const done = st.filter(s => s.done).length;
-  const pct = Math.round(done / st.length * 100);
-  return `<div class="st-progress st-inline" title="${done} von ${st.length} Schritten"><div class="st-bar"><div class="st-bar-fill" style="width:${pct}%"></div></div><span class="st-count">${done}/${st.length}</span></div>`;
-}
-
-function stPanelHtml(t) {
-  const st = stList(t);
-  const items = st.map(s =>
-    `<div class="st-item${s.done ? ' done' : ''}"><div class="st-chk" onclick="stToggle('${t.id}','${s.id}',event)">${s.done ? '✓' : ''}</div><div class="st-title" id="st-title-${s.id}" onclick="stEditStart('${t.id}','${s.id}',event)" title="Tippen zum Bearbeiten">${escHtml(s.title)}</div><span class="st-del" onclick="stDelete('${t.id}','${s.id}',event)" title="Schritt löschen">✕</span></div>`
-  ).join('');
-  return `<div class="st-list">${items}</div><div class="st-add-row"><input class="st-add-input" id="st-input-${t.id}" placeholder="🧩 Nächster kleiner Schritt…" onclick="event.stopPropagation()" onkeydown="stKey('${t.id}',event)"/><button class="qe-btn" onclick="stAdd('${t.id}',event)">+ Schritt</button></div><div id="ai-area-${t.id}" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">${aiBtnHtml(t)}</div>`;
-}
-
-function stAdd(taskId, ev) {
-  if (ev) ev.stopPropagation();
-  const inp = document.getElementById('st-input-' + taskId);
-  const val = (inp ? inp.value : '').trim();
-  if (!val) return;
-  const t = tasks.find(x => x.id === taskId);
-  if (!t) return;
-  if (!Array.isArray(t.subtasks)) t.subtasks = [];
-  t.subtasks.push({ id: 'S' + Date.now() + Math.floor(Math.random() * 1000), title: val, done: false });
-  save(tasks);
-  render();
-  const ni = document.getElementById('st-input-' + taskId);
-  if (ni) ni.focus();
-}
-
-function stKey(taskId, ev) {
-  ev.stopPropagation();
-  if (ev.key === 'Enter') stAdd(taskId);
-}
-
-function stToggle(taskId, subId, ev) {
-  if (ev) ev.stopPropagation();
-  const t = tasks.find(x => x.id === taskId);
-  if (!t || !Array.isArray(t.subtasks)) return;
-  const s = t.subtasks.find(x => x.id === subId);
-  if (!s) return;
-  s.done = !s.done;
-  save(tasks);
-  if (s.done) {
-    if (t.subtasks.length > 0 && t.subtasks.every(x => x.done)) {
-      fireConfetti(...cardCenter(taskId));
-      showToast('🧩 Alle Schritte geschafft – Aufgabe abhaken?');
-    } else {
-      showToast('✓ Schritt erledigt – weiter so!');
-    }
-  }
-  render();
-}
-
-// Einzelschritt nachträglich bearbeiten: Tipp auf den Titel → Inline-Eingabe
-function stEditStart(taskId, subId, ev) {
-  if (ev) ev.stopPropagation();
-  const t = tasks.find(x => x.id === taskId);
-  const s = t && (t.subtasks || []).find(x => x.id === subId);
-  const el = document.getElementById('st-title-' + subId);
-  if (!s || !el || el.querySelector('input')) return;
-  el.innerHTML = `<input class="st-add-input" id="st-edit-${subId}" onclick="event.stopPropagation()" onkeydown="stEditKey('${taskId}','${subId}',event)" onblur="stEditSave('${taskId}','${subId}')"/>`;
-  const inp = document.getElementById('st-edit-' + subId);
-  inp.value = s.title; // per JS gesetzt – kein Attribut-Escaping nötig
-  inp.focus();
-  inp.select();
-}
-
-function stEditKey(taskId, subId, ev) {
-  ev.stopPropagation();
-  if (ev.key === 'Enter') { ev.preventDefault(); stEditSave(taskId, subId); }
-  else if (ev.key === 'Escape') { render(); }
-}
-
-function stEditSave(taskId, subId) {
-  const inp = document.getElementById('st-edit-' + subId);
-  if (!inp) return; // bereits gespeichert/abgebrochen
-  const val = inp.value.trim();
-  const t = tasks.find(x => x.id === taskId);
-  const s = t && (t.subtasks || []).find(x => x.id === subId);
-  if (s && val && val !== s.title) {
-    s.title = val.slice(0, 120);
-    save(tasks);
-    showToast('✓ Schritt aktualisiert');
-  }
-  render();
-}
-
-function stDelete(taskId, subId, ev) {
-  if (ev) ev.stopPropagation();
-  const t = tasks.find(x => x.id === taskId);
-  if (!t || !Array.isArray(t.subtasks)) return;
-  t.subtasks = t.subtasks.filter(x => x.id !== subId);
-  save(tasks);
-  render();
 }
 
 // ── CONFETTI (sofortige Dopamin-Belohnung) ──
@@ -2700,90 +2619,6 @@ function notifTick() {
 setInterval(notifTick, 60000);
 setTimeout(notifTick, 4000);
 notifUpdateBtn();
-
-// ── KI-ZERLEGUNG (Anthropic API · Key bleibt lokal auf dem Gerät, nie im Sync) ──
-const AI_KEY_STORAGE = 'iab_anthropic_key_v1';
-const AI_MODEL = 'claude-haiku-4-5-20251001';
-const AI_BREAKDOWN_PROMPT = 'Du hilfst einer Person mit ADHS, eine blockierende Aufgabe endlich zu starten. Zerlege die folgende Aufgabe in 3 bis 7 konkrete, sofort ausführbare Mini-Schritte. Regeln: Der erste Schritt muss lächerlich klein sein (unter 2 Minuten, z. B. "Dokument öffnen"). Jeder Schritt maximal 10 Wörter und beginnt mit einem Verb. Keine vagen Schritte wie "planen", "überlegen" oder "vorbereiten". Antworte AUSSCHLIESSLICH mit einem JSON-Array aus Strings, ohne Markdown, ohne Erklärung.\n\nAufgabe:\n';
-
-function aiGetKey() { return localStorage.getItem(AI_KEY_STORAGE) || ''; }
-
-function aiBtnHtml(t) {
-  const keyDel = aiGetKey() ? `<button class="qe-btn" onclick="aiDeleteKey(event)" title="Gespeicherten API-Key von diesem Gerät löschen" style="opacity:0.5;">🔑✕</button>` : '';
-  return `<button class="qe-btn" id="ai-btn-${t.id}" onclick="aiBreakdown('${t.id}',event)">🤖 Zerlegen lassen</button>${keyDel}`;
-}
-
-function aiShowKeyForm(taskId) {
-  const area = document.getElementById('ai-area-' + taskId);
-  if (!area) return;
-  area.innerHTML = `<div style="margin-top:6px;font-size:0.74rem;color:var(--muted);line-height:1.4;">🔑 Dafür ist ein eigener Anthropic-API-Key nötig (console.anthropic.com → API Keys). Er wird <b>nur auf diesem Gerät</b> gespeichert und nie synchronisiert.</div>
-    <div class="st-add-row"><input type="password" class="st-add-input" id="ai-key-input" placeholder="sk-ant-…" onclick="event.stopPropagation()" onkeydown="event.stopPropagation()"/><button class="qe-btn" onclick="aiSaveKey('${taskId}',event)">Speichern</button></div>`;
-  const inp = document.getElementById('ai-key-input');
-  if (inp) inp.focus();
-}
-
-function aiSaveKey(taskId, ev) {
-  if (ev) ev.stopPropagation();
-  const inp = document.getElementById('ai-key-input');
-  const v = (inp ? inp.value : '').trim();
-  if (!v.startsWith('sk-ant-')) { showToast('⚠️ Das ist kein Anthropic-Key (beginnt mit sk-ant-…)'); return; }
-  localStorage.setItem(AI_KEY_STORAGE, v);
-  showToast('🔑 Key lokal gespeichert');
-  aiBreakdown(taskId);
-}
-
-function aiDeleteKey(ev) {
-  if (ev) ev.stopPropagation();
-  localStorage.removeItem(AI_KEY_STORAGE);
-  showToast('🔑 Key von diesem Gerät gelöscht');
-  render();
-}
-
-async function aiBreakdown(taskId, ev) {
-  if (ev) ev.stopPropagation();
-  const t = tasks.find(x => x.id === taskId);
-  if (!t) return;
-  if (!aiGetKey()) { aiShowKeyForm(taskId); return; }
-  const btn = document.getElementById('ai-btn-' + taskId);
-  if (btn) { btn.disabled = true; btn.textContent = '🤖 denkt…'; }
-  try {
-    const ctx = [t.title, t.note ? 'Kontext: ' + t.note : ''].filter(Boolean).join('\n');
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': aiGetKey(),
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true'
-      },
-      body: JSON.stringify({ model: AI_MODEL, max_tokens: 600, messages: [{ role: 'user', content: AI_BREAKDOWN_PROMPT + ctx }] })
-    });
-    if (res.status === 401 || res.status === 403) { showToast('⚠️ API-Key ungültig oder abgelaufen'); aiShowKeyForm(taskId); return; }
-    if (!res.ok) { showToast('⚠️ KI-Fehler (' + res.status + ') – später erneut versuchen'); return; }
-    const data = await res.json();
-    const text = (data.content || []).map(c => c.text || '').join('').replace(/```json|```/g, '').trim();
-    let steps;
-    try { steps = JSON.parse(text); } catch (e) { showToast('⚠️ KI-Antwort nicht lesbar – nochmal versuchen'); return; }
-    if (!Array.isArray(steps) || !steps.length) { showToast('⚠️ Keine Schritte erhalten'); return; }
-    if (!Array.isArray(t.subtasks)) t.subtasks = [];
-    let added = 0;
-    steps.slice(0, 7).forEach(s => {
-      if (typeof s === 'string' && s.trim()) {
-        t.subtasks.push({ id: 'S' + Date.now() + Math.floor(Math.random() * 100000), title: s.trim().slice(0, 120), done: false });
-        added++;
-      }
-    });
-    if (!added) { showToast('⚠️ Keine verwertbaren Schritte'); return; }
-    save(tasks);
-    render();
-    showToast('🤖 ' + added + ' Mini-Schritte erstellt – fang nur mit dem ersten an!');
-  } catch (e) {
-    showToast('⚠️ Netzwerkfehler – KI nicht erreichbar');
-  } finally {
-    const b = document.getElementById('ai-btn-' + taskId);
-    if (b) { b.disabled = false; b.textContent = '🤖 Zerlegen lassen'; }
-  }
-}
 
 // ── SHARE-TARGET & APP-SHORTCUTS (reibungsloses Erfassen aus jeder App) ──
 function handleLaunchParams(search) {
@@ -3745,13 +3580,14 @@ const QUICK_MODE_META = {
   capture: { label: '⚡ Schnellerfassung → Eingang' },
   done:    { label: '⚡ Schnellerfassung → ✅ Protokoll (schon erledigt)' },
   started: { label: '⚡ Schnellerfassung → ⏯ Heute (offene Schleife)' },
+  idea:    { label: '⚡ Schnellerfassung → 💡 Ideen (keine Aufgabe)' },
 };
 
 function setQuickMode(mode, ev) {
   if (ev) ev.stopPropagation();
   quickMode = QUICK_MODE_META[mode] ? mode : 'capture';
-  ['capture', 'done', 'started'].forEach(m => {
-    const ids = { capture: 'quick-capture-btn', done: 'quick-done-btn', started: 'quick-started-btn' };
+  ['capture', 'done', 'started', 'idea'].forEach(m => {
+    const ids = { capture: 'quick-capture-btn', done: 'quick-done-btn', started: 'quick-started-btn', idea: 'quick-idea-btn' };
     const b = document.getElementById(ids[m]);
     if (b) b.classList.toggle('sel', m === quickMode);
   });
@@ -3761,11 +3597,22 @@ function setQuickMode(mode, ev) {
   if (inp) inp.focus();
 }
 
+// "💡 Idee": landet im Ideen-Speicher, nicht in den Aufgaben; Text bleibt unverändert (kein Datum-Parser)
+function saveQuickIdea() {
+  const raw = qcReadAndReset('⚠️ Erst kurz die Idee notieren');
+  if (!raw) return;
+  ideaNew(raw);
+  qcConfirmInput();
+  render();
+  showToast('💡 Idee gespeichert');
+}
+
 function quickSubmit() {
   const mode = quickMode;
   setQuickMode('capture'); // Standard nach jedem Speichern
   if (mode === 'done') return logUnplanned();
   if (mode === 'started') return saveStartedTask();
+  if (mode === 'idea') return saveQuickIdea();
   return saveQuickTask();
 }
 
@@ -4067,7 +3914,7 @@ function setSyncStatus(status) {
 window.addEventListener('online', async () => {
   setSyncStatus('syncing');
   const d = await sbLoadAll();
-  if (d) { tasks = d.tasks; projects = d.projects; if (d.log) logEntries = d.log; render(); }
+  if (d) { tasks = d.tasks; projects = d.projects; if (d.log) logEntries = d.log; if (d.ideas) ideas = d.ideas; render(); }
   // Lokale Offline-Änderungen jetzt in die Cloud schieben
   const ok = await sbPushAll();
   setSyncStatus(ok ? 'ok' : 'error');
@@ -4080,7 +3927,7 @@ async function manualSync() {
   setSyncStatus('syncing');
   try {
     const remote = await sbLoadAll();
-    if (remote) { tasks = remote.tasks; projects = remote.projects; if (remote.log) logEntries = remote.log; render(); }
+    if (remote) { tasks = remote.tasks; projects = remote.projects; if (remote.log) logEntries = remote.log; if (remote.ideas) ideas = remote.ideas; render(); }
     const pushed = await sbPushAll();
     if (!remote || !pushed) throw new Error('sync incomplete');
     setSyncStatus('ok');
@@ -4162,6 +4009,7 @@ async function init() {
     tasks      = remote.tasks;
     projects   = remote.projects;
     if (remote.log) logEntries = remote.log;
+    if (remote.ideas) ideas = remote.ideas;
     setSyncStatus('ok');
     render();
   } else {
@@ -4459,6 +4307,101 @@ function renderDeepWorkTab() {
   list.innerHTML = `<div class="dw-wrap">${subTabsHtml}${bodyHtml}</div>`;
 }
 /* ──────────── END DEEP WORK ──────────── */
+
+function renderIdeasTab() {
+  const list = document.getElementById('task-list');
+  const sb = document.getElementById('stats-bar'); if (sb) sb.style.display = 'none';
+  const items = activeIdeas().sort((a, b) => (b.created || '').localeCompare(a.created || ''));
+  let html = `<div class="idea-add">
+    <textarea id="idea-input" class="idea-input" rows="2" placeholder="💡 Idee festhalten – noch keine Aufgabe, nur ein Gedanke…" onkeydown="ideaKey(event)"></textarea>
+    <button class="qe-btn idea-save" onclick="ideaAdd()">💡 Speichern</button>
+  </div>`;
+  if (!items.length) {
+    html += `<div class="empty"><div class="empty-icon">💡</div><div class="empty-text">Noch keine Ideen. Alles, was (noch) keine Aufgabe ist, hat hier Platz.</div></div>`;
+  } else {
+    html += items.map(i => {
+      const d = i.created ? new Date(i.created).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+      if (ideaEditingId === i.id) {
+        return `<div class="idea-card editing" id="idea-${i.id}">
+          <textarea class="idea-input" id="idea-edit-${i.id}" rows="3" onkeydown="ideaEditKey('${i.id}',event)">${escHtml(i.text)}</textarea>
+          <div class="idea-actions"><button class="qe-btn" onclick="ideaEditSave('${i.id}')">✓ Speichern</button><button class="qe-btn" onclick="ideaEditCancel()">Abbrechen</button></div>
+        </div>`;
+      }
+      return `<div class="idea-card" id="idea-${i.id}">
+        <div class="idea-text" onclick="ideaEditStart('${i.id}')" title="Tippen zum Bearbeiten">${escHtml(i.text)}</div>
+        <div class="idea-foot"><span class="idea-date">${d}</span>
+          <span class="idea-actions">
+            <button class="qe-btn" onclick="ideaToTask('${i.id}')" title="In den Eingang als Aufgabe übernehmen">→ Aufgabe</button>
+            <button class="qe-btn" onclick="ideaEditStart('${i.id}')" title="Bearbeiten">✏️</button>
+            <button class="qe-btn idea-del" onclick="ideaDelete('${i.id}')" title="Löschen">🗑</button>
+          </span></div>
+      </div>`;
+    }).join('');
+  }
+  list.innerHTML = html;
+}
+
+let ideaEditingId = null;
+function ideaNew(text) {
+  const now = new Date().toISOString();
+  ideas.push({ id: 'I' + Date.now() + Math.floor(Math.random() * 1000), text: text.slice(0, 4000), created: now, updatedAt: now });
+  saveIdeas();
+}
+function ideaAdd() {
+  const inp = document.getElementById('idea-input');
+  const text = (inp ? inp.value : '').trim();
+  if (!text) { showToast('⚠️ Erst kurz die Idee notieren'); return; }
+  ideaNew(text);
+  render();
+  showToast('💡 Idee gespeichert');
+  const again = document.getElementById('idea-input'); if (again) again.focus();
+}
+function ideaKey(ev) {
+  if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); ideaAdd(); }
+}
+function ideaEditStart(id) { ideaEditingId = id; render(); const t = document.getElementById('idea-edit-' + id); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
+function ideaEditCancel() { ideaEditingId = null; render(); }
+function ideaEditKey(id, ev) {
+  if (ev.key === 'Escape') { ev.stopPropagation(); ideaEditCancel(); }
+  if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); ideaEditSave(id); }
+}
+function ideaEditSave(id) {
+  const i = ideas.find(x => x.id === id);
+  const t = document.getElementById('idea-edit-' + id);
+  const text = (t ? t.value : '').trim();
+  if (!i) return;
+  if (!text) { showToast('⚠️ Leere Idee – zum Entfernen 🗑 nutzen'); return; }
+  i.text = text.slice(0, 4000); i.updatedAt = new Date().toISOString();
+  ideaEditingId = null;
+  saveIdeas(); render(); showToast('✏️ Idee aktualisiert');
+}
+function ideaDelete(id) {
+  const i = ideas.find(x => x.id === id);
+  if (!i) return;
+  if (!confirm('Diese Idee löschen?')) return;
+  i.deleted = true; i.updatedAt = new Date().toISOString();
+  saveIdeas(); render(); showToast('🗑 Idee gelöscht');
+}
+// Idee → Aufgabe: erste Zeile wird Titel, der Rest Notiz; landet im Eingang
+function ideaToTask(id) {
+  const i = ideas.find(x => x.id === id);
+  if (!i) return;
+  const lines = i.text.split('\n');
+  const title = lines[0].trim().slice(0, 200) || 'Idee';
+  const rest = [lines.slice(1).join('\n').trim(), lines[0].length > 200 ? lines[0].slice(200) : ''].filter(Boolean).join('\n');
+  const task = {
+    id: 'T' + Date.now(), title, note: rest || null, horizon: null, due: null, due_time: null,
+    impact: null, eisen: null, context: null, effort: null, energy: null, projectId: null,
+    frog: false, dread: null, recurring: 'none', recurDays: null, waiting: false,
+    created: todayStr(), fromIdea: i.id,
+  };
+  tasks.push(task);
+  save(tasks);
+  i.deleted = true; i.convertedTo = task.id; i.updatedAt = new Date().toISOString();
+  saveIdeas();
+  render();
+  showToast('📥 Als Aufgabe im Eingang');
+}
 
 function renderLogTab() {
   const list = document.getElementById('task-list');
@@ -4952,6 +4895,7 @@ function authSignOut() {
       <button class="quick-alt-btn sel" id="quick-capture-btn" onclick="setQuickMode('capture',event)" title="Als offene Aufgabe in den Eingang">📥 Nur erfassen</button>
       <button class="quick-alt-btn" id="quick-done-btn" onclick="setQuickMode('done',event)" title="War nicht geplant, ist aber erledigt – sichtbar machen">⚡ Schon erledigt</button>
       <button class="quick-alt-btn" id="quick-started-btn" onclick="setQuickMode('started',event)" title="Angefangen, aber noch offen – als offene Schleife notieren">⏯ Angefangen</button>
+      <button class="quick-alt-btn" id="quick-idea-btn" onclick="setQuickMode('idea',event)" title="Nur eine Idee – (noch) keine Aufgabe">💡 Idee</button>
     </div>
     <button class="quick-save-btn" id="quick-save-btn" onclick="quickSubmit()">✓ Speichern</button>
     <div class="quick-hint">

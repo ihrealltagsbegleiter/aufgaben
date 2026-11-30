@@ -784,6 +784,11 @@ input[type=number] { max-width: 80px; text-align: center; }
 .qe-date-row input[type=time] { flex: 0 0 auto; width: 84px !important; font-size: 0.8rem; }
 .qe-date-row .qe-clear { flex: 0 0 auto; padding: 4px 9px; }
 .qe-label { font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+/* ── Warteliste-Hinweis, Suche: Ideen ── */
+.wait-summary { font-size: 0.82rem; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 8px 12px; margin-bottom: 10px; }
+.search-group-label { font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 12px 4px 4px; }
+.search-result-idea-icon { width: 20px; flex-shrink: 0; text-align: center; font-size: 0.9rem; }
+.idea-card.idea-hit { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(57,255,20,.25); }
 /* ── Warte-Aufgaben in der Standardkarte ── */
 .waiting-followup { font-size: 0.75rem; color: var(--muted); margin-top: 3px; line-height: 1.35; }
 .task-card.wait-overdue { border-left: 3px solid var(--danger); }
@@ -1196,9 +1201,27 @@ const LOG_KEY     = 'iab_log_v1';
 function load() {
   try { return JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch { return []; }
 }
+// Änderungs-Erkennung: Jede Aufgabe trägt `updatedAt`. Ein „Schatten“ (letzter gespeicherter
+// Stand je Aufgabe) zeigt, welche Aufgaben sich wirklich geändert haben – nur die werden
+// gestempelt und hochgeladen. Die Liste offener Uploads übersteht einen Neustart.
+const DIRTY_KEY = 'iab_dirty_tasks_v1';
+let taskShadow = {};
+let dirtyTasks = new Set((() => { try { return JSON.parse(localStorage.getItem(DIRTY_KEY) || '[]'); } catch { return []; } })());
+function saveDirty() { try { localStorage.setItem(DIRTY_KEY, JSON.stringify([...dirtyTasks])); } catch (e) {} }
+function taskFingerprint(task) { const { updatedAt, ...rest } = task; return JSON.stringify(rest); }
+function taskShadowReset(list) { taskShadow = {}; list.forEach(t => { taskShadow[t.id] = taskFingerprint(t); }); }
 function save(t) {
+  const now = new Date().toISOString();
+  const alive = {};
+  t.forEach(task => {
+    alive[task.id] = 1;
+    const fp = taskFingerprint(task);
+    if (taskShadow[task.id] !== fp) { task.updatedAt = now; taskShadow[task.id] = fp; dirtyTasks.add(task.id); }
+  });
+  Object.keys(taskShadow).forEach(id => { if (!alive[id]) { delete taskShadow[id]; dirtyTasks.delete(id); } });
   localStorage.setItem(STORE_KEY, JSON.stringify(t));
-  sbUpsertAll('tasks', t);
+  saveDirty();
+  if (dirtyTasks.size) sbPushDirtySoon();
 }
 function loadDone() {
   try { return JSON.parse(localStorage.getItem(DONE_KEY) || '{}'); } catch { return {}; }
@@ -1316,6 +1339,29 @@ function reportSyncError(text, count) {
   toastTimer = setTimeout(() => t.classList.remove('show', 'toast-action'), 20000);
 }
 
+// Nur geänderte Aufgaben hochladen (statt bei jeder Änderung die komplette Liste)
+async function sbPushDirtyNow() {
+  [...dirtyTasks].forEach(id => { if (!tasks.some(t => t.id === id)) dirtyTasks.delete(id); });
+  const rows = tasks.filter(t => dirtyTasks.has(t.id)).map(t => ({ id: t.id, data: t }));
+  if (!rows.length) { saveDirty(); return true; }
+  const stamps = {};
+  rows.forEach(row => { stamps[row.id] = row.data.updatedAt; });
+  const ok = await sbUpsertNow('tasks', rows);
+  if (ok) {
+    // nur abhaken, was seit dem Upload nicht erneut geändert wurde
+    tasks.forEach(t => { if (t.id in stamps && t.updatedAt === stamps[t.id]) dirtyTasks.delete(t.id); });
+    saveDirty();
+  }
+  return ok;
+}
+function sbPushDirtySoon() {
+  clearTimeout(syncDebounce['tasks']);
+  syncDebounce['tasks'] = setTimeout(async () => {
+    const ok = await sbPushDirtyNow();
+    if (ok) setSyncStatus('ok');
+  }, 800);
+}
+
 function sbUpsertAll(table, items) {
   clearTimeout(syncDebounce[table]);
   syncDebounce[table] = setTimeout(async () => {
@@ -1337,13 +1383,11 @@ function sbUpsertDone(doneObj) {
 // Alles, was lokal liegt, sofort in die Cloud schieben (Reconnect / manueller Sync)
 async function sbPushAll() {
   for (const t of Object.values(syncDebounce)) clearTimeout(t);
-  const tombstones = Object.values(loadPendingTombstones());
-  const allTaskRows = [
-    ...tasks.map(t => ({ id: t.id, data: t })),
-    ...tombstones.map(t => ({ id: t.id, data: t }))
-  ];
+  // Aufgaben: nur Geändertes + ausstehende Lösch-Marker (wiederhergestellte Aufgaben nicht erneut löschen)
+  const tombstones = Object.values(loadPendingTombstones()).filter(t => !tasks.some(x => x.id === t.id));
   const results = await Promise.all([
-    sbUpsertNow('tasks',    allTaskRows),
+    sbPushDirtyNow(),
+    sbUpsertNow('tasks',    tombstones.map(t => ({ id: t.id, data: t }))),
     sbUpsertNow('projects', [...projects, ...Object.values(loadPjTombs())].map(p => ({ id: p.id, data: p }))),
     sbUpsertNow('done_log', Object.entries(loadDone()).map(([id, date]) => ({ id, data: { id, date } }))),
     sbUpsertNow('log',      logEntries.slice(-500).map(e => ({ id: e.id, data: e }))),
@@ -1378,16 +1422,32 @@ async function sbLoadAll() {
       .filter(t => t.deleted && t.deletedAt && new Date(t.deletedAt).getTime() < gcCutoff)
       .forEach(t => sbDelete('tasks', t.id));
 
-    // Merge: remote wins for same ID (newest updated_at)
     const localTasks    = load();
     const localProjects = loadProjects();
     const localDone     = loadDone();
 
-    // Build merged tasks: remote overrides local for same ID
+    // Abgleich je Aufgabe: die NEUERE Änderung gewinnt (updatedAt bzw. Lösch-Zeitpunkt).
+    // Ohne Zeitstempel oder bei Gleichstand gilt wie bisher der Cloud-Stand.
+    const pendT = loadPendingTombstones(); // lokal gelöscht, Upload evtl. noch ausstehend
     const taskMap = {};
+    const remoteIds = {};
     localTasks.forEach(t => taskMap[t.id] = t);
-    remoteTasks.forEach(t => taskMap[t.id] = t);
-    const mergedTasks = Object.values(taskMap).filter(t => !t.deleted);
+    remoteTasks.forEach(rt => {
+      if (!rt || !rt.id) return;
+      remoteIds[rt.id] = 1;
+      const l = taskMap[rt.id];
+      if (!l) { taskMap[rt.id] = rt; return; }
+      const lu = l.updatedAt || '';
+      const ru = rt.deleted ? (rt.deletedAt || rt.updatedAt || '') : (rt.updatedAt || '');
+      if (lu && lu > ru) { dirtyTasks.add(l.id); return; } // lokal neuer → behalten und (erneut) hochladen
+      taskMap[rt.id] = rt; dirtyTasks.delete(rt.id);
+    });
+    // Nur lokal vorhanden (z. B. offline angelegt) → hochladen
+    localTasks.forEach(t => { if (!remoteIds[t.id]) dirtyTasks.add(t.id); });
+    const mergedTasks = Object.values(taskMap).filter(t => !t.deleted && !pendT[t.id]);
+    [...dirtyTasks].forEach(id => { if (!mergedTasks.some(t => t.id === id)) dirtyTasks.delete(id); });
+    saveDirty();
+    taskShadowReset(mergedTasks);
 
     const projMap = {};
     localProjects.forEach(p => projMap[p.id] = p);
@@ -1465,6 +1525,7 @@ async function sbUpsertTombstone(deletedTask) {
 // ── STATE ──
 try { localStorage.removeItem('iab_anthropic_key_v1'); } catch (e) {} // KI-Zerlegung entfernt: Schlüssel nicht mehr auf dem Gerät lassen
 let tasks    = load();
+taskShadowReset(tasks);
 let projects = loadProjects();
 let logEntries = loadLog();
 
@@ -1976,7 +2037,6 @@ function qeSetField(id, field, value, e) {
   }
 
   save(tasks);
-  sbUpsertAll('tasks', tasks);
   // Horizont-Änderung: vollständiges render() damit Tab-Badges + AutoEscalate aktualisiert
   if (field === 'horizon') render(); else renderList();
 }
@@ -2004,7 +2064,6 @@ function startInlineEdit(id, e) {
     if (newTitle === original) return;
     task.title = newTitle;
     save(tasks);
-    sbUpsertAll('tasks', tasks);
     el.textContent = newTitle;
   }
   function cancel() {
@@ -2049,12 +2108,14 @@ function checkTask(id, e) {
 
   if (task.recurring && task.recurring !== 'none') {
     const done = loadDone();
+    const prevDone = done[task.id] || null;
     done[task.id] = todayStr();
     saveDone(done);
     appendLog({ task, type: 'recurring' });
+    const recLogId = logEntries[logEntries.length - 1].id;
     fireConfetti(...cardCenter(id));
     expandedIds.delete(id);
-    showToast('✓ Erledigt – erscheint wieder wenn fällig');
+    offerUndo('✓ Erledigt – erscheint wieder wenn fällig', { kind: 'recurring', id: task.id, prevDone, logId: recLogId });
     render();
     return;
   }
@@ -2063,17 +2124,20 @@ function checkTask(id, e) {
   const doneTask = tasks.find(t => t.id === id);
   const card = document.getElementById('card-' + id);
   const doDelete = () => {
-    if (doneTask) appendLog({ task: doneTask, type: 'oneshot' });
+    let oneLogId = null;
+    if (doneTask) { appendLog({ task: doneTask, type: 'oneshot' }); oneLogId = logEntries[logEntries.length - 1].id; }
     // Soft-delete: mark as deleted so sync won't resurrect it
     const deletedTask = { ...doneTask, deleted: true, deletedAt: new Date().toISOString() };
+    const oneIndex = tasks.findIndex(t => t.id === id);
     tasks = tasks.filter(t => t.id !== id);
     save(tasks);
     // Upsert tombstone so all devices know it's deleted, then hard-delete after delay
-    sbUpsertTombstone(deletedTask);
+    const tombPromise = sbUpsertTombstone(deletedTask);
     expandedIds.delete(id);
     const n = doneTodayCount(), strk = calcStreak();
     const timeMsg = doneTask && doneTask.timeSpent ? ` ⏱ ${doneTask.timeSpent} Min erfasst` : '';
-    showToast(`✓ Erledigt – Nr. ${n} heute!` + timeMsg + (strk > 1 ? ' 🔥' + strk : ''));
+    offerUndo(`✓ Erledigt – Nr. ${n} heute!` + timeMsg + (strk > 1 ? ' 🔥' + strk : ''),
+      { kind: 'task', task: doneTask, index: oneIndex, logId: oneLogId, tombPromise });
     render();
   };
   fireConfetti(...cardCenter(id));
@@ -2091,13 +2155,57 @@ function deleteTask(id, e) {
   e.stopPropagation();
   if (!confirm('Aufgabe wirklich löschen?')) return;
   const delTask = tasks.find(t => t.id === id);
+  const delIndex = tasks.findIndex(t => t.id === id);
+  if (typeof ttState !== 'undefined' && ttState.taskId === id) ttStop(true);
   tasks = tasks.filter(t => t.id !== id);
   save(tasks);
-  if (delTask) sbUpsertTombstone({ ...delTask, deleted: true, deletedAt: new Date().toISOString() });
+  let tombPromise = null;
+  if (delTask) tombPromise = sbUpsertTombstone({ ...delTask, deleted: true, deletedAt: new Date().toISOString() });
   else sbDelete('tasks', id);
   expandedIds.delete(id);
   render();
-  showToast('🗑 Gelöscht');
+  if (delTask) offerUndo('🗑 Gelöscht', { kind: 'task', task: delTask, index: delIndex, logId: null, tombPromise });
+  else showToast('🗑 Gelöscht');
+}
+
+// ── RÜCKGÄNGIG (letztes Erledigen/Löschen, solange die Meldung sichtbar ist) ──
+let undoState = null;
+function offerUndo(msg, state) {
+  undoState = state;
+  showActionToast(`${escHtml(msg)}<div class="toast-btns"><button class="qe-btn" id="undo-btn" onclick="undoLast(event)">↩ Rückgängig</button></div>`, 7000);
+}
+function undoRemoveLog(logId) {
+  if (!logId) return;
+  const entry = logEntries.find(e => e.id === logId);
+  if (!entry) return;
+  logEntries = logEntries.filter(e => e.id !== logId);
+  saveLog(logEntries); // ersetzt einen evtl. noch wartenden Upload mit dem alten Stand
+  sbUpsertNow('log', [{ id: logId, data: logTombstone(entry) }]);
+}
+function undoLast(ev) {
+  if (ev) ev.stopPropagation();
+  const u = undoState; undoState = null;
+  hideToast();
+  if (!u) return;
+  undoRemoveLog(u.logId);
+  if (u.kind === 'recurring') {
+    const done = loadDone();
+    if (u.prevDone) { done[u.id] = u.prevDone; saveDone(done); }
+    else { delete done[u.id]; saveDone(done); sbDelete('done_log', u.id); }
+  } else if (u.kind === 'task' && u.task && !tasks.some(t => t.id === u.task.id)) {
+    const tid = u.task.id;
+    const dropPending = () => { const p = loadPendingTombstones(); if (p[tid]) { delete p[tid]; savePendingTombstones(p); } };
+    dropPending();
+    tasks.splice(Math.min(Math.max(u.index, 0), tasks.length), 0, u.task);
+    save(tasks); // neuer Änderungsstempel → gewinnt gegen den Lösch-Marker
+    // Sicher nach dem Lösch-Marker hochladen, falls dessen Upload noch unterwegs ist
+    Promise.resolve(u.tombPromise).catch(() => {}).then(() => {
+      dropPending();
+      if (tasks.some(t => t.id === tid)) { dirtyTasks.add(tid); saveDirty(); sbPushDirtySoon(); }
+    });
+  }
+  render();
+  showToast('↩ Wiederhergestellt');
 }
 
 // Aufgabe → Idee: Titel (+ Notiz) wird Ideentext; die übrigen Felder (Projekt,
@@ -3205,17 +3313,13 @@ function renderWaitingTab() {
 
   const waiting = tasks.filter(t => t.waiting === true);
 
-  // Stats: overdue follow-up count
+  // Kompakter Hinweis statt Statistik-Kacheln
   const overdueWait = waiting.filter(t => t.waitingDue && diffDays(t.waitingDue) !== null && diffDays(t.waitingDue) < 0).length;
-  if (overdueWait > 0) {
-    bar.style.display = 'grid';
-    document.getElementById('stat-overdue').textContent    = overdueWait;
-    document.getElementById('stat-today-count').textContent = waiting.filter(t => t.waitingDue && diffDays(t.waitingDue) === 0).length;
-    document.getElementById('stat-total').textContent      = waiting.length;
-    document.getElementById('stat-overdue').parentElement.querySelector('.stat-lbl').textContent = 'Nachhaken!';
-  } else {
-    bar.style.display = 'none';
-  }
+  const todayWait   = waiting.filter(t => t.waitingDue && diffDays(t.waitingDue) === 0).length;
+  if (bar) bar.style.display = 'none';
+  const waitSummary = (overdueWait || todayWait)
+    ? `<div class="wait-summary">${overdueWait ? `<span style="color:var(--danger);">🔴 <b>${overdueWait}</b>× Nachhaken überfällig</span>` : ''}${overdueWait && todayWait ? ' · ' : ''}${todayWait ? `<span style="color:var(--today);">🔵 <b>${todayWait}</b>× heute nachhaken</span>` : ''}</div>`
+    : '';
 
   if (waiting.length === 0) {
     list.innerHTML = `<div class="empty"><div class="empty-icon">⏳</div><div class="empty-text">Nichts zurückgestellt.</div></div>`;
@@ -3237,7 +3341,7 @@ function renderWaitingTab() {
     byPerson[key].push(t);
   });
 
-  let html = '';
+  let html = waitSummary;
   Object.entries(byPerson).forEach(([person, ts]) => {
     html += `<div class="section-header"><span class="section-label">⏳ ${escHtml(person)}</span><div class="section-line"></div></div>`;
     ts.forEach(t => { html += taskCard(t); });
@@ -3931,6 +4035,8 @@ async function init() {
     if (remote.ideas) ideas = remote.ideas;
     setSyncStatus('ok');
     render();
+    // Änderungen, deren Upload beim letzten Mal nicht mehr durchging, jetzt nachholen
+    if (dirtyTasks.size) sbPushDirtyNow().then(ok => { if (ok) setSyncStatus('ok'); });
   } else {
     setSyncStatus(navigator.onLine ? 'error' : 'offline');
   }
@@ -4548,8 +4654,14 @@ function onSearchInput(query) {
     return false;
   }).slice(0, 20);
 
-  if (!results.length) {
-    container.innerHTML = `<div class="search-empty">Keine Aufgaben gefunden für „${escHtml(query)}"</div>`;
+  const ideaResults = activeIdeas().filter(i => {
+    if ((i.text || '').toLowerCase().includes(q)) return true;
+    const proj = i.projectId ? projects.find(p => p.id === i.projectId) : null;
+    return !!(proj && proj.name.toLowerCase().includes(q));
+  }).slice(0, 10);
+
+  if (!results.length && !ideaResults.length) {
+    container.innerHTML = `<div class="search-empty">Nichts gefunden für „${escHtml(query)}"</div>`;
     return;
   }
 
@@ -4580,7 +4692,31 @@ function onSearchInput(query) {
         ${meta ? `<div class="search-result-meta">${meta}</div>` : ''}
       </div>
     </div>`;
-  }).join('');
+  }).join('') + (ideaResults.length ? `<div class="search-group-label">💡 Ideen</div>` + ideaResults.map(i => {
+    const proj = i.projectId ? projects.find(p => p.id === i.projectId) : null;
+    const txt = (i.text || '').replace(/\s+/g, ' ');
+    const at = Math.max(0, txt.toLowerCase().indexOf(q) - 40);
+    const snippet = (at > 0 ? '…' : '') + txt.slice(at, at + 120) + (txt.length > at + 120 ? '…' : '');
+    return `<div class="search-result-item search-result-idea" onclick="goToIdea('${i.id}')">
+      <div class="search-result-idea-icon">💡</div>
+      <div class="search-result-body">
+        <div class="search-result-title">${highlight(snippet, q)}</div>
+        ${proj ? `<div class="search-result-meta"><span class="tag" style="font-size:0.65rem;border-color:${proj.color};color:${proj.color};">📁 ${escHtml(proj.name)}</span></div>` : ''}
+      </div>
+    </div>`;
+  }).join('') : '');
+}
+
+function goToIdea(id) {
+  closeSearch();
+  switchTab('ideas');
+  setTimeout(() => {
+    const el = document.getElementById('idea-' + id);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center' });
+    el.classList.add('idea-hit');
+    setTimeout(() => el.classList.remove('idea-hit'), 1800);
+  }, 80);
 }
 
 function goToTask(id) {

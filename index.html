@@ -1217,6 +1217,11 @@ function saveProjects(p) {
   localStorage.setItem(PROJECT_KEY, JSON.stringify(p));
   sbUpsertAll('projects', p);
 }
+// Lösch-Marker für Projekte: verhindert, dass ein Gerät mit altem Zwischenspeicher
+// ein gelöschtes Projekt beim nächsten Sync wieder hochlädt (gleiches Prinzip wie bei Aufgaben)
+const PJ_TOMB_KEY = 'iab_project_tombstones_v1';
+function loadPjTombs() { try { return JSON.parse(localStorage.getItem(PJ_TOMB_KEY) || '{}'); } catch { return {}; } }
+function savePjTombs(o) { localStorage.setItem(PJ_TOMB_KEY, JSON.stringify(o)); }
 function loadLog() {
   try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch { return []; }
 }
@@ -1342,13 +1347,13 @@ async function sbPushAll() {
   ];
   const results = await Promise.all([
     sbUpsertNow('tasks',    allTaskRows),
-    sbUpsertNow('projects', projects.map(p => ({ id: p.id, data: p }))),
+    sbUpsertNow('projects', [...projects, ...Object.values(loadPjTombs())].map(p => ({ id: p.id, data: p }))),
     sbUpsertNow('done_log', Object.entries(loadDone()).map(([id, date]) => ({ id, data: { id, date } }))),
     sbUpsertNow('log',      logEntries.slice(-500).map(e => ({ id: e.id, data: e }))),
     sbUpsertNow('ideas',    ideas.map(i => ({ id: i.id, data: i })))
   ]);
   const allOk = results.every(Boolean);
-  if (allOk) { pendingPush = false; savePendingTombstones({}); }
+  if (allOk) { pendingPush = false; savePendingTombstones({}); savePjTombs({}); }
   return allOk;
 }
 
@@ -1390,7 +1395,8 @@ async function sbLoadAll() {
     const projMap = {};
     localProjects.forEach(p => projMap[p.id] = p);
     remoteProjects.forEach(p => projMap[p.id] = p);
-    const mergedProjects = Object.values(projMap);
+    const pjTombs = loadPjTombs(); // lokal gelöscht, Upload evtl. noch ausstehend
+    const mergedProjects = Object.values(projMap).filter(p => !p.deleted && !pjTombs[p.id]);
 
     const mergedDone = Object.assign({}, localDone, remoteDone);
 
@@ -1931,6 +1937,7 @@ function taskCard(task, isRecurring = false) {
       <button class="task-action-btn" style="color:var(--today);border-color:var(--today);" onclick="ttStart('${tid}',event)">⏱ Timer</button>
       <button class="task-action-btn" onclick="markStarted('${tid}',event)">${task.started ? '⏸ Nicht mehr aktiv' : '⏯ Angefangen'}</button>
       <button class="task-action-btn" onclick="openEditModal('${tid}',event)">✏️ Bearbeiten</button>
+      <button class="task-action-btn" onclick="taskToIdea('${tid}',event)" title="Ist (noch) keine Aufgabe – in die Ideensammlung verschieben">💡 Zur Idee</button>
       <button class="task-action-btn del" onclick="deleteTask('${tid}',event)">🗑 Löschen</button>
     </div>`;
   }
@@ -2129,6 +2136,26 @@ function deleteTask(id, e) {
   expandedIds.delete(id);
   render();
   showToast('🗑 Gelöscht');
+}
+
+// Aufgabe → Idee: Titel (+ Notiz) wird Ideentext; die übrigen Felder (Projekt, Kontext,
+// Termin …) werden in der Idee mitgesichert und beim Zurückwandeln wiederhergestellt.
+function taskToIdea(id, e) {
+  if (e) e.stopPropagation();
+  const task = tasks.find(t => t.id === id);
+  if (!task) return;
+  if (ttState.taskId === id) ttStop(true);
+  const now = new Date().toISOString();
+  const text = [task.title, task.note].filter(x => x && String(x).trim()).join('\n').slice(0, 4000);
+  const { title, note, ...rest } = task;
+  ideas.push({ id: 'I' + Date.now() + Math.floor(Math.random() * 1000), text, created: now, updatedAt: now, fromTask: rest });
+  saveIdeas();
+  tasks = tasks.filter(t => t.id !== id);
+  save(tasks);
+  sbUpsertTombstone({ ...task, deleted: true, deletedAt: now, movedToIdea: true });
+  expandedIds.delete(id);
+  render();
+  showToast('💡 In die Ideensammlung verschoben');
 }
 
 function setHorizonDirect(id, horizon, e) {
@@ -2972,9 +2999,14 @@ function deleteProject(id, e) {
   const delPjId = id;
   tasks.forEach(t => { if (t.projectId === id) t.projectId = null; });
   projects = projects.filter(x => x.id !== id);
+  // Lösch-Marker statt hartem Löschen, damit kein Gerät das Projekt wiederbelebt
+  const tomb = Object.assign({}, p, { id: delPjId, deleted: true, deletedAt: new Date().toISOString() });
+  const pend = loadPjTombs(); pend[delPjId] = tomb; savePjTombs(pend);
   saveProjects(projects);
   save(tasks);
-  sbDelete('projects', delPjId);
+  sbUpsertNow('projects', [{ id: delPjId, data: tomb }]).then(ok => {
+    if (ok) { const pp = loadPjTombs(); delete pp[delPjId]; savePjTombs(pp); }
+  });
   render();
   showToast('🗑 Projekt gelöscht');
 }
@@ -4389,18 +4421,23 @@ function ideaToTask(id) {
   const lines = i.text.split('\n');
   const title = lines[0].trim().slice(0, 200) || 'Idee';
   const rest = [lines.slice(1).join('\n').trim(), lines[0].length > 200 ? lines[0].slice(200) : ''].filter(Boolean).join('\n');
-  const task = {
-    id: 'T' + Date.now(), title, note: rest || null, horizon: null, due: null, due_time: null,
+  const base = {
+    horizon: null, due: null, due_time: null,
     impact: null, eisen: null, context: null, effort: null, energy: null, projectId: null,
     frog: false, dread: null, recurring: 'none', recurDays: null, waiting: false,
-    created: todayStr(), fromIdea: i.id,
+    created: todayStr(),
   };
+  // War die Idee vorher eine Aufgabe: Projekt, Kontext, Termin usw. zurückholen (neue ID, kein Konflikt mit Lösch-Marker)
+  const prev = i.fromTask || {};
+  const { id: _oldId, deleted: _d, deletedAt: _da, movedToIdea: _m, ...prevFields } = prev;
+  if (prevFields.projectId && !projects.some(p => p.id === prevFields.projectId)) prevFields.projectId = null;
+  const task = Object.assign(base, prevFields, { id: 'T' + Date.now(), title, note: rest || null, fromIdea: i.id });
   tasks.push(task);
   save(tasks);
   i.deleted = true; i.convertedTo = task.id; i.updatedAt = new Date().toISOString();
   saveIdeas();
   render();
-  showToast('📥 Als Aufgabe im Eingang');
+  showToast(i.fromTask ? '↩ Wieder als Aufgabe angelegt' : '📥 Als Aufgabe im Eingang');
 }
 
 function renderLogTab() {

@@ -734,11 +734,9 @@ input[type=number] { max-width: 80px; text-align: center; }
 .cf-p { position:fixed; width:8px; height:8px; pointer-events:none; z-index:9999; border-radius:2px; will-change:transform,opacity; }
 /* ── Task-Timer (visueller Countdown) ── */
 .tt-float { position:fixed; bottom:72px; left:16px; background:var(--surface); border:1px solid var(--today); border-radius:10px; padding:8px 12px; display:flex; align-items:center; gap:10px; box-shadow:0 4px 20px rgba(88,166,255,.25); z-index:900; }
-.tt-float.overtime { border-color:var(--danger); box-shadow:0 4px 20px rgba(248,81,73,.3); }
 .tt-info { min-width:0; }
 .tt-title { font-size:0.7rem; color:var(--muted); max-width:130px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .tt-time { font-size:1.05rem; font-weight:700; font-variant-numeric:tabular-nums; color:var(--today); }
-.tt-float.overtime .tt-time { color:var(--danger); }
 #tt-ring-fg { transition:stroke-dashoffset 1s linear; }
 .tt-insight { background:var(--surface); border:1px solid var(--border2); border-left:3px solid var(--today); border-radius:var(--r); padding:10px 12px; margin-bottom:12px; font-size:0.85rem; color:var(--text); }
 /* ── Quick-Capture Speichern-Button (Pflicht für Mobile: Enter-Taste unzuverlässig bei Android-IME) ── */
@@ -2686,23 +2684,22 @@ function handleLaunchParams(search) {
   return true;
 }
 
-// ── TASK-TIMER (sichtbare Zeit gegen Zeitblindheit; ein Timer = ein Fokus) ──
+// ── TASK-TIMER (Stoppuhr: zählt ab 0 hoch; ein Timer = ein Fokus) ──
 const TT_CIRC = 119.4;
+const TT_RING_SEC = 3600; // Ring füllt sich einmal pro Stunde
 let ttState = { taskId: null, title: '', totalSec: 0, startedAt: null, interval: null, alerted: false };
 
-function ttStart(taskId, ev, minutesOverride) {
+function ttStart(taskId, ev) {
   if (ev) ev.stopPropagation();
   const t = tasks.find(x => x.id === taskId);
   if (!t) return;
   if (ttState.taskId) ttStop(true); // laufenden Timer sauber beenden, Zeit sichern
-  const mins = minutesOverride || 25;
-  ttState = { taskId, title: t.title, totalSec: mins * 60, startedAt: Date.now(), interval: null, alerted: false };
+  ttState = { taskId, title: t.title, totalSec: 0, startedAt: Date.now(), interval: null, alerted: false };
   document.getElementById('tt-title').textContent = t.title;
   document.getElementById('tt-float').style.display = 'flex';
-  document.getElementById('tt-float').classList.remove('overtime');
   ttState.interval = setInterval(ttTick, 1000);
   ttTick();
-  showToast(`🏁 ${mins} Min – los! Schaffst du es schneller?`);
+  showToast('⏱ Timer läuft');
 }
 
 function ttElapsedSec() {
@@ -2711,27 +2708,17 @@ function ttElapsedSec() {
 
 function ttTick() {
   if (!ttState.taskId) return;
-  const remain = ttState.totalSec - ttElapsedSec();
+  const el = ttElapsedSec();
   const timeEl = document.getElementById('tt-time');
   const ringEl = document.getElementById('tt-ring-fg');
-  const floatEl = document.getElementById('tt-float');
-  const abs = Math.abs(remain);
-  const mm = String(Math.floor(abs / 60)).padStart(2, '0');
-  const ss = String(abs % 60).padStart(2, '0');
-  if (timeEl) timeEl.textContent = (remain < 0 ? '+' : '') + mm + ':' + ss;
+  const h = Math.floor(el / 3600);
+  const mm = String(Math.floor((el % 3600) / 60)).padStart(2, '0');
+  const ss = String(el % 60).padStart(2, '0');
+  if (timeEl) timeEl.textContent = (h > 0 ? h + ':' : '') + mm + ':' + ss;
   if (ringEl) {
-    const frac = Math.max(0, remain) / ttState.totalSec;
+    const frac = (el % TT_RING_SEC) / TT_RING_SEC;
     ringEl.setAttribute('stroke-dashoffset', String(TT_CIRC * (1 - frac)));
-    ringEl.setAttribute('stroke', remain < 0 ? 'var(--danger)' : remain < ttState.totalSec * 0.2 ? 'var(--warn)' : 'var(--today)');
-  }
-  if (remain < 0 && floatEl) floatEl.classList.add('overtime');
-  if (remain <= 0 && !ttState.alerted) {
-    ttState.alerted = true;
-    if (notifPref() && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      notifShow('⏰ Zeit um: ' + ttState.title, 'Abschließen, oder bewusst verlängern – du entscheidest.');
-    }
-    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-    showToast('⏰ Zeit um – abhaken oder bewusst weitermachen');
+    ringEl.setAttribute('stroke', 'var(--today)');
   }
 }
 
@@ -2764,7 +2751,7 @@ function ttStop(silent) {
   clearInterval(ttState.interval);
   ttState = { taskId: null, title: '', totalSec: 0, startedAt: null, interval: null, alerted: false };
   const el = document.getElementById('tt-float');
-  if (el) { el.style.display = 'none'; el.classList.remove('overtime'); }
+  if (el) el.style.display = 'none';
   if (!silent) showToast(mins ? `⏹ ${mins} Min erfasst` : '⏹ Timer gestoppt');
 }
 
@@ -4946,11 +4933,11 @@ function authSignOut() {
   <svg width="44" height="44" viewBox="0 0 44 44">
     <circle cx="22" cy="22" r="19" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4"/>
     <circle id="tt-ring-fg" cx="22" cy="22" r="19" fill="none" stroke="var(--today)" stroke-width="4"
-      stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="0" transform="rotate(-90 22 22)"/>
+      stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="119.4" transform="rotate(-90 22 22)"/>
   </svg>
   <div class="tt-info">
     <div class="tt-title" id="tt-title"></div>
-    <div class="tt-time" id="tt-time">25:00</div>
+    <div class="tt-time" id="tt-time">00:00</div>
   </div>
   <button class="btn-icon" onclick="ttDone()" title="Aufgabe jetzt abhaken" style="color:var(--accent);">✓</button>
   <button class="btn-icon" onclick="ttStop()" title="Timer stoppen (Zeit wird erfasst)">⏹</button>

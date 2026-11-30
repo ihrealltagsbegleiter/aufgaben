@@ -777,6 +777,13 @@ input[type=number] { max-width: 80px; text-align: center; }
 /* ── Fortschritt in der Titelzeile ── */
 .task-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .task-title-row .task-title { flex: 1; min-width: 0; }
+/* ── Aufgeklappte Aufgabe: nur Zeitraum + Datum ── */
+.qe-panel.qe-compact { gap: 4px; padding: 6px 10px; }
+.qe-date-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.qe-date-row input[type=date] { flex: 1 1 120px; min-width: 120px; width: auto; font-size: 0.8rem; }
+.qe-date-row input[type=time] { flex: 0 0 auto; width: 84px !important; font-size: 0.8rem; }
+.qe-date-row .qe-clear { flex: 0 0 auto; padding: 4px 9px; }
+.qe-label { font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 /* ── Warte-Aufgaben in der Standardkarte ── */
 .waiting-followup { font-size: 0.75rem; color: var(--muted); margin-top: 3px; line-height: 1.35; }
 .task-card.wait-overdue { border-left: 3px solid var(--danger); }
@@ -1863,59 +1870,22 @@ function taskCard(task, isRecurring = false) {
       { val: 'maybe', label: 'Vielleicht' },
     ].map(h => `<button class="horizon-pick-btn${task.horizon===h.val?' active':''}" onclick="setHorizonDirect('${tid}','${h.val}',event)">${h.label}</button>`).join('');
 
-    // ── Eisenhower ──
-    const eisenBtns = [
-      {v:1,l:'QI · Sofort'},{v:2,l:'QII · Planen'},{v:3,l:'QIII · Delegieren'},{v:4,l:'QIV · Eliminieren'}
-    ].map(q => {
-      const active = task.eisen === q.v ? ` active-q${q.v}` : '';
-      return `<button class="qe-btn${active}" onclick="qeSetField('${tid}','eisen',${q.v},event)">${q.l}</button>`;
-    }).join('');
-
-
-    // ── Projekt ──
-    const projBtns = projects.map(p => {
-      const active = task.projectId===p.id?' active-proj':'';
-      return `<button class="qe-btn${active}" style="${task.projectId===p.id?`border-color:${p.color};color:${p.color};background:${p.color}22;`:''}" onclick="qeSetField('${tid}','projectId','${p.id}',event)">📁 ${escHtml(p.name)}</button>`;
-    }).join('');
-
-    // ── Wiederkehrend ──
-    const recurMap = {none:'—',daily:'täglich',weekly:'wöchentlich',monthly:'monatlich'};
-    const recurBtns = Object.entries(recurMap).map(([k,v]) => {
-      const active = (task.recurring||'none')===k?' active-ctx':'';
-      return `<button class="qe-btn${active}" onclick="qeSetField('${tid}','recurring','${k}',event)">${v}</button>`;
-    }).join('');
-
     // ── Fälligkeitsdatum ──
     const dueVal = task.due || '';
-
-    // ── Notiz ──
-    const noteVal = escHtml(task.note || '');
 
     const waitBtn = task.waiting
       ? `<button class="task-action-btn" style="color:var(--accent2);border-color:var(--accent2);" onclick="unWaitTask('${tid}',event)">▶ Reaktivieren</button><button class="task-action-btn" onclick="openWaitModal('${tid}',event)">⏳ Warten bearbeiten</button>`
       : `<button class="task-action-btn" onclick="openWaitModal('${tid}',event)">⏳ Warten auf…</button>`;
 
-    const af = activeQeField;
-    const isOpen = (f) => af && af.id === tid && af.field === f;
 
     actions = `
-    <div class="qe-panel open" id="qep-${tid}-horizon">
-      <div class="qe-row">${!task.waiting?`<div class="horizon-picker" style="margin:0;">${horizonBtns}</div>`:'(Warten-Aufgabe)'}</div>
-    </div>
-    <div class="qe-panel${isOpen('eisen')?' open':''}" id="qep-${tid}-eisen">
-      <div class="qe-row" style="flex-wrap:wrap;">${eisenBtns}</div>
-    </div>
-    <div class="qe-panel${isOpen('due')?' open':''}" id="qep-${tid}-due">
-      <div class="qe-row" style="flex-wrap:wrap;gap:6px;"><input type="date" class="qe-date" value="${dueVal}" onchange="qeSetField('${tid}','due',this.value,event)" onclick="event.stopPropagation()"/><input type="time" class="qe-date" value="${task.due_time||''}" title="Uhrzeit" onchange="qeSetField('${tid}','due_time',this.value||null,event)" onclick="event.stopPropagation()" style="width:95px;"/>${dueVal?`<button class="qe-btn" onclick="qeSetField('${tid}','due',null,event);qeSetField('${tid}','due_time',null,event)">✕ entfernen</button>`:''}</div>
-    </div>
-    ${projects.length>0?`<div class="qe-panel${isOpen('projectId')?' open':''}" id="qep-${tid}-projectId">
-      <div class="qe-row" style="flex-wrap:wrap;">${projBtns}${task.projectId?`<button class="qe-btn" onclick="qeSetField('${tid}','projectId',null,event)">✕ keins</button>`:''}</div>
-    </div>`:''}
-    <div class="qe-panel${isOpen('recurring')?' open':''}" id="qep-${tid}-recurring">
-      <div class="qe-row" style="flex-wrap:wrap;">${recurBtns}</div>
-    </div>
-    <div class="qe-panel${isOpen('note')?' open':''}" id="qep-${tid}-note">
-      <textarea class="qe-note-input" onclick="event.stopPropagation()" onchange="qeSetField('${tid}','note',this.value,event)" onblur="qeSetField('${tid}','note',this.value,event)">${noteVal}</textarea>
+    ${!task.waiting ? `<div class="qe-panel open qe-compact" id="qep-${tid}-horizon">
+      <div class="qe-label">Zeitraum</div>
+      <div class="qe-row"><div class="horizon-picker" style="margin:0;">${horizonBtns}</div></div>
+    </div>` : ''}
+    <div class="qe-panel open qe-compact" id="qep-${tid}-due">
+      <div class="qe-label">Datum</div>
+      <div class="qe-row qe-date-row"><input type="date" class="qe-date" value="${dueVal}" onchange="qeSetField('${tid}','due',this.value,event)" onclick="event.stopPropagation()"/><input type="time" class="qe-date" value="${task.due_time||''}" title="Uhrzeit" onchange="qeSetField('${tid}','due_time',this.value||null,event)" onclick="event.stopPropagation()" style="width:95px;"/>${dueVal?`<button class="qe-btn qe-clear" title="Datum entfernen" onclick="qeSetField('${tid}','due',null,event);qeSetField('${tid}','due_time',null,event)">✕</button>`:''}</div>
     </div>
     <div class="task-actions" style="margin-top:8px;">
       ${waitBtn}
@@ -1940,7 +1910,7 @@ function taskCard(task, isRecurring = false) {
         </div>
         ${note}
         ${waitInfo}
-        ${tags ? `<div class="task-meta">${tags}</div>` : ''}
+        ${tags && !expanded ? `<div class="task-meta">${tags}</div>` : ''}
         ${actions}
       </div>
     </div>

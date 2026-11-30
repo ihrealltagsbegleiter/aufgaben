@@ -1883,8 +1883,12 @@ function taskCard(task, isRecurring = false) {
       <div class="qe-label">Zeitraum</div>
       <div class="qe-row"><div class="horizon-picker" style="margin:0;">${horizonBtns}</div></div>
     </div>` : ''}
+    ${task.waiting ? `<div class="qe-panel open qe-compact" id="qep-${tid}-waitdue">
+      <div class="qe-label">Nachhaken am</div>
+      <div class="qe-row qe-date-row"><input type="date" class="qe-date" value="${task.waitingDue || ''}" onchange="qeSetField('${tid}','waitingDue',this.value||null,event)" onclick="event.stopPropagation()"/>${task.waitingDue ? `<button class="qe-btn qe-clear" title="Nachhak-Datum entfernen" onclick="qeSetField('${tid}','waitingDue',null,event)">✕</button>` : ''}</div>
+    </div>` : ''}
     <div class="qe-panel open qe-compact" id="qep-${tid}-due">
-      <div class="qe-label">Datum</div>
+      <div class="qe-label">${task.waiting ? 'Fällig' : 'Datum'}</div>
       <div class="qe-row qe-date-row"><input type="date" class="qe-date" value="${dueVal}" onchange="qeSetField('${tid}','due',this.value,event)" onclick="event.stopPropagation()"/><input type="time" class="qe-date" value="${task.due_time||''}" title="Uhrzeit" onchange="qeSetField('${tid}','due_time',this.value||null,event)" onclick="event.stopPropagation()" style="width:95px;"/>${dueVal?`<button class="qe-btn qe-clear" title="Datum entfernen" onclick="qeSetField('${tid}','due',null,event);qeSetField('${tid}','due_time',null,event)">✕</button>`:''}</div>
     </div>
     <div class="task-actions" style="margin-top:8px;">
@@ -3078,11 +3082,12 @@ function handleWaitOverlayClick(e) {
 function saveWait() {
   const task = tasks.find(t => t.id === waitingTaskId);
   if (!task) return;
+  const wasWaiting = task.waiting === true && task.waitingSince;
   task.waiting     = true;
   task.waitingFor  = document.getElementById('fw-person').value.trim() || null;
   task.waitingDue  = document.getElementById('fw-due').value   || null;
   task.waitingNote = document.getElementById('fw-note').value.trim() || null;
-  task.waitingSince = todayStr();
+  if (!wasWaiting) task.waitingSince = todayStr(); // beim Bearbeiten „seit“ nicht zurücksetzen
   save(tasks);
   closeWaitModal();
   expandedIds.delete(waitingTaskId);

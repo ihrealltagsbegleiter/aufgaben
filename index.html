@@ -1614,6 +1614,31 @@ function isRecurringDueToday(task) {
   return true;
 }
 
+// Nächstes Fälligkeitsdatum einer regelmäßigen Aufgabe: ab dem bisherigen Datum um den
+// Rhythmus weiterschieben, bis es nach heute liegt (überfällige Termine springen auf den
+// nächsten künftigen). Monatlich = gleicher Kalendertag im Folgemonat (31. → Monatsende).
+function nextRecurDue(task) {
+  if (!task.due) return null;
+  const step = d => {
+    if (task.recurring === 'daily')   d.setDate(d.getDate() + 1);
+    else if (task.recurring === 'weekly')  d.setDate(d.getDate() + 7);
+    else if (task.recurring === 'custom')  d.setDate(d.getDate() + Math.max(1, parseInt(task.recurDays, 10) || 7));
+    else if (task.recurring === 'monthly') {
+      const day = baseDay;
+      d.setDate(1); d.setMonth(d.getMonth() + 1);
+      const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      d.setDate(Math.min(day, last));
+    }
+  };
+  const d = new Date(task.due + 'T12:00:00');
+  if (isNaN(d)) return null;
+  const baseDay = d.getDate();
+  const today = todayStr();
+  let guard = 0;
+  do { step(d); guard++; } while (localDateStr(d) <= today && guard < 2000);
+  return localDateStr(d);
+}
+
 function isRecurringDueThisWeek(task) {
   if (!task.recurring || task.recurring === 'none') return false;
   if (isRecurringDueToday(task)) return true; // heute fällig = auch diese Woche
@@ -2113,9 +2138,14 @@ function checkTask(id, e) {
     saveDone(done);
     appendLog({ task, type: 'recurring' });
     const recLogId = logEntries[logEntries.length - 1].id;
+    // Fälligkeitsdatum auf den nächsten Termin weiterschieben
+    const prevDue = task.due || null;
+    const nextDue = nextRecurDue(task);
+    if (nextDue) { task.due = nextDue; save(tasks); }
     fireConfetti(...cardCenter(id));
     expandedIds.delete(id);
-    offerUndo('✓ Erledigt – erscheint wieder wenn fällig', { kind: 'recurring', id: task.id, prevDone, logId: recLogId });
+    offerUndo(nextDue ? `✓ Erledigt – nächster Termin ${nextDue.split('-').reverse().join('.')}` : '✓ Erledigt – erscheint wieder wenn fällig',
+      { kind: 'recurring', id: task.id, prevDone, prevDue, logId: recLogId });
     render();
     return;
   }
@@ -2189,6 +2219,8 @@ function undoLast(ev) {
   if (!u) return;
   undoRemoveLog(u.logId);
   if (u.kind === 'recurring') {
+    const rt = tasks.find(t => t.id === u.id);
+    if (rt && (rt.due || null) !== (u.prevDue || null)) { rt.due = u.prevDue || null; save(tasks); }
     const done = loadDone();
     if (u.prevDone) { done[u.id] = u.prevDone; saveDone(done); }
     else { delete done[u.id]; saveDone(done); sbDelete('done_log', u.id); }

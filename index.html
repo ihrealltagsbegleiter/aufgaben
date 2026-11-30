@@ -791,6 +791,10 @@ input[type=number] { max-width: 80px; text-align: center; }
 .idea-add { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 .idea-input { width: 100%; box-sizing: border-box; background: var(--surface2); color: var(--text); border: 1px solid var(--border2); border-radius: var(--r); padding: 10px 12px; font: inherit; font-size: 0.92rem; line-height: 1.4; resize: vertical; }
 .idea-input:focus { outline: none; border-color: var(--accent); }
+.idea-add-row { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.idea-proj-select { background: var(--surface2); color: var(--text); border: 1px solid var(--border2); border-radius: var(--r); padding: 5px 8px; font-size: 0.78rem; max-width: 100%; }
+.idea-add-row .idea-proj-select { flex: 1 1 140px; }
+.idea-foot .idea-proj-select { flex: 0 1 auto; max-width: 160px; }
 .idea-save { align-self: flex-end; border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .idea-card { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--warn); border-radius: var(--r); padding: 10px 12px; margin-bottom: 8px; }
 .idea-card.editing { display: flex; flex-direction: column; gap: 8px; }
@@ -2106,7 +2110,7 @@ function taskToIdea(id, e) {
   const now = new Date().toISOString();
   const text = [task.title, task.note].filter(x => x && String(x).trim()).join('\n').slice(0, 4000);
   const { title, note, ...rest } = task;
-  ideas.push({ id: 'I' + Date.now() + Math.floor(Math.random() * 1000), text, created: now, updatedAt: now, fromTask: rest });
+  ideas.push({ id: 'I' + Date.now() + Math.floor(Math.random() * 1000), text, projectId: task.projectId || null, created: now, updatedAt: now, fromTask: rest });
   saveIdeas();
   tasks = tasks.filter(t => t.id !== id);
   save(tasks);
@@ -3516,7 +3520,8 @@ function setQuickMode(mode, ev) {
 function saveQuickIdea() {
   const raw = qcReadAndReset('⚠️ Erst kurz die Idee notieren');
   if (!raw) return;
-  ideaNew(raw);
+  const ex = ideaExtractProject(raw);
+  ideaNew(ex.text, ex.projectId);
   qcConfirmInput();
   render();
   showToast('💡 Idee gespeichert');
@@ -4228,12 +4233,38 @@ function renderIdeasTab() {
   const items = activeIdeas().sort((a, b) => (b.created || '').localeCompare(a.created || ''));
   let html = `<div class="idea-add">
     <textarea id="idea-input" class="idea-input" rows="2" placeholder="💡 Idee festhalten – noch keine Aufgabe, nur ein Gedanke…" onkeydown="ideaKey(event)"></textarea>
-    <button class="qe-btn idea-save" onclick="ideaAdd()">💡 Speichern</button>
+    <div class="idea-add-row">
+      <select id="idea-project" class="idea-proj-select" title="Projekt (optional)" onchange="ideaAddProject=this.value">${ideaProjectOptions(ideaAddProject)}</select>
+      <button class="qe-btn idea-save" onclick="ideaAdd()">💡 Speichern</button>
+    </div>
   </div>`;
   if (!items.length) {
     html += `<div class="empty"><div class="empty-icon">💡</div><div class="empty-text">Noch keine Ideen. Alles, was (noch) keine Aufgabe ist, hat hier Platz.</div></div>`;
   } else {
-    html += items.map(i => {
+    // Gruppierung: erst „Ohne Projekt“ (zum Einsortieren), dann Projekte alphabetisch
+    const groups = [];
+    const noProj = items.filter(i => !ideaProject(i));
+    const byProj = {};
+    items.filter(i => ideaProject(i)).forEach(i => { (byProj[i.projectId] = byProj[i.projectId] || []).push(i); });
+    const grouped = Object.keys(byProj).length > 0;
+    if (noProj.length) groups.push({ label: grouped ? '📥 Ohne Projekt' : '', color: '', items: noProj });
+    projects.filter(p => byProj[p.id]).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'))
+      .forEach(p => groups.push({ label: '📁 ' + escHtml(p.name), color: p.color, items: byProj[p.id] }));
+    html += groups.map(g => (g.label ? `<div class="section-header"><span class="section-label"${g.color ? ` style="color:${g.color};"` : ''}>${g.label} (${g.items.length})</span><div class="section-line"></div></div>` : '')
+      + g.items.map(i => ideaCardHtml(i)).join('')).join('');
+  }
+  list.innerHTML = html;
+}
+
+function ideaProject(i) {
+  return i.projectId && projects.some(p => p.id === i.projectId) ? i.projectId : null;
+}
+function ideaProjectOptions(selected) {
+  const opts = projects.slice().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'))
+    .map(p => `<option value="${p.id}"${p.id === selected ? ' selected' : ''}>📁 ${escHtml(p.name)}</option>`).join('');
+  return `<option value=""${!selected ? ' selected' : ''}>Ohne Projekt</option>` + opts;
+}
+function ideaCardHtml(i) {
       const d = i.created ? new Date(i.created).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
       if (ideaEditingId === i.id) {
         return `<div class="idea-card editing" id="idea-${i.id}">
@@ -4244,28 +4275,44 @@ function renderIdeasTab() {
       return `<div class="idea-card" id="idea-${i.id}">
         <div class="idea-text" onclick="ideaEditStart('${i.id}')" title="Tippen zum Bearbeiten">${escHtml(i.text)}</div>
         <div class="idea-foot"><span class="idea-date">${d}</span>
+          <select class="idea-proj-select" title="Projekt zuordnen" onclick="event.stopPropagation()" onchange="ideaSetProject('${i.id}',this.value)">${ideaProjectOptions(ideaProject(i))}</select>
           <span class="idea-actions">
             <button class="qe-btn" onclick="ideaToTask('${i.id}')" title="In den Eingang als Aufgabe übernehmen">→ Aufgabe</button>
             <button class="qe-btn" onclick="ideaEditStart('${i.id}')" title="Bearbeiten">✏️</button>
             <button class="qe-btn idea-del" onclick="ideaDelete('${i.id}')" title="Löschen">🗑</button>
           </span></div>
       </div>`;
-    }).join('');
-  }
-  list.innerHTML = html;
 }
 
 let ideaEditingId = null;
-function ideaNew(text) {
+let ideaAddProject = '';
+function ideaNew(text, projectId) {
   const now = new Date().toISOString();
-  ideas.push({ id: 'I' + Date.now() + Math.floor(Math.random() * 1000), text: text.slice(0, 4000), created: now, updatedAt: now });
+  ideas.push({ id: 'I' + Date.now() + Math.floor(Math.random() * 1000), text: text.slice(0, 4000), projectId: projectId || null, created: now, updatedAt: now });
   saveIdeas();
+}
+function ideaSetProject(id, projectId) {
+  const i = ideas.find(x => x.id === id);
+  if (!i) return;
+  i.projectId = projectId || null; i.updatedAt = new Date().toISOString();
+  saveIdeas(); render();
+  const p = projects.find(x => x.id === i.projectId);
+  showToast(p ? '📁 ' + p.name : 'Ohne Projekt');
+}
+// „+projekt“ im Ideentext erkennen (wie in der Schnellerfassung); Token wird entfernt
+function ideaExtractProject(text) {
+  const m = text.match(/(^|\s)\+([a-zäöüß0-9][\wäöüß-]*)/i);
+  if (!m) return { text, projectId: null };
+  const proj = projects.find(p => p.name && p.name.toLowerCase().startsWith(m[2].toLowerCase()));
+  if (!proj) return { text, projectId: null };
+  return { text: text.replace(m[0], m[1]).replace(/[ \t]{2,}/g, ' ').trim(), projectId: proj.id };
 }
 function ideaAdd() {
   const inp = document.getElementById('idea-input');
   const text = (inp ? inp.value : '').trim();
   if (!text) { showToast('⚠️ Erst kurz die Idee notieren'); return; }
-  ideaNew(text);
+  const ex = ideaExtractProject(text);
+  ideaNew(ex.text, ex.projectId || ideaAddProject || null);
   render();
   showToast('💡 Idee gespeichert');
   const again = document.getElementById('idea-input'); if (again) again.focus();
@@ -4314,6 +4361,7 @@ function ideaToTask(id) {
   const { id: _oldId, deleted: _d, deletedAt: _da, movedToIdea: _m, ...prevFields } = prev;
   if (prevFields.projectId && !projects.some(p => p.id === prevFields.projectId)) prevFields.projectId = null;
   const task = Object.assign(base, prevFields, { id: 'T' + Date.now(), title, note: rest || null, fromIdea: i.id });
+  if (ideaProject(i)) task.projectId = i.projectId; // Projekt der Idee hat Vorrang
   tasks.push(task);
   save(tasks);
   i.deleted = true; i.convertedTo = task.id; i.updatedAt = new Date().toISOString();

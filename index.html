@@ -230,7 +230,6 @@ body {
   white-space: nowrap;
 }
 .tag-proj  { border-color: inherit; }
-.tag-frog  { color: var(--accent2); border-color: var(--accent2); background: rgba(61,207,176,.08); }
 .tag-eisen { color: var(--muted); }
 .tag-wait  { color: var(--warn); border-color: var(--warn); background: var(--warn-bg); }
 .tag-horizon-today  { color: var(--today); border-color: var(--today); background: var(--today-bg); font-weight: 500; }
@@ -489,14 +488,7 @@ input[type=date]::-webkit-calendar-picker-indicator { filter: invert(0.5); curso
 .log-day-count { font-size: 0.65rem; color: var(--muted); font-family: var(--font-mono); }
 .log-stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px,1fr)); gap: 6px; margin-bottom: 14px; }
 
-/* Frog banner */
-.frog-banner { background: rgba(61,207,176,.06); border: 1px solid rgba(61,207,176,.2); border-radius: var(--r); padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
-.frog-sync-note { font-size: 0.68rem; color: var(--accent2); opacity: 0.8; margin-top: 2px; }
 
-/* Review modal */
-.review-header { background: rgba(57,255,20,.04); border: 1px solid rgba(57,255,20,.15); border-radius: var(--r); padding: 14px; margin-bottom: 16px; }
-.review-header h2 { font-size: 0.95rem; color: var(--accent); margin-bottom: 3px; }
-.review-header p { font-size: 0.78rem; color: var(--muted); }
 
 /* Search */
 .search-overlay { position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,.8); backdrop-filter: blur(6px); display: flex; align-items: flex-start; justify-content: center; padding-top: 80px; opacity: 0; pointer-events: none; transition: opacity .18s; }
@@ -638,39 +630,6 @@ input[type=number] { max-width: 80px; text-align: center; }
   .modal { border-radius: var(--rlg); margin: auto; }
 }
 
-/* ── KALENDER ── */
-.cal-wrap { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
-.cal-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; flex-shrink: 0; }
-.cal-nav-btn { background: none; border: 1px solid var(--border); border-radius: 6px; color: var(--muted); cursor: pointer; font-size: 1rem; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; transition: border-color .12s, color .12s; }
-.cal-nav-btn:hover { color: var(--text); border-color: var(--border2); }
-.cal-title { font-size: 0.95rem; font-weight: 600; color: var(--text); }
-.cal-grid-head { display: grid; grid-template-columns: repeat(7, 1fr); padding: 0 12px; flex-shrink: 0; border-bottom: 1px solid var(--border); }
-.cal-dow { text-align: center; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted-lt); padding: 6px 0; }
-.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(6, 1fr); padding: 0 12px 8px; flex: 1; gap: 2px; overflow: hidden; }
-.cal-cell { border-radius: 6px; padding: 4px 3px; display: flex; flex-direction: column; gap: 2px; cursor: default; min-height: 0; overflow: hidden; transition: background .1s; }
-.cal-cell:hover { background: rgba(255,255,255,.03); }
-.cal-cell.today .cal-day-num { background: var(--accent); color: #0d1117; font-weight: 700; }
-.cal-cell.other-month .cal-day-num { color: var(--muted-lt); opacity: 0.45; }
-.cal-cell.other-month .cal-dot { opacity: 0.4; }
-.cal-cell.selected .cal-day-num { box-shadow: 0 0 0 1px var(--accent); }
-.cal-day-num { font-size: 0.68rem; font-weight: 600; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--text); flex-shrink: 0; align-self: flex-start; }
-.cal-dots { display: flex; flex-direction: column; gap: 2px; overflow: hidden; flex: 1; min-height: 0; }
-.cal-dot { font-size: 0.58rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 1px 3px; border-radius: 3px; background: rgba(57,255,20,.1); color: var(--accent); }
-.cal-dot.recurring { background: rgba(61,207,176,.12); color: var(--accent2); }
-.cal-dot.overdue-dot { background: var(--danger-bg); color: var(--danger); }
-.cal-dot.more { color: var(--muted); background: none; font-style: italic; }
-.cal-legend { display: flex; gap: 14px; padding: 8px 16px; flex-shrink: 0; border-top: 1px solid var(--border); }
-.cal-leg-item { display: flex; align-items: center; gap: 5px; font-size: 0.65rem; color: var(--muted); }
-.cal-leg-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
-.cal-detail { flex-shrink: 0; max-height: 0; overflow: hidden; transition: max-height 0.25s ease; border-top: 1px solid var(--border); }
-.cal-detail.open { max-height: 220px; }
-.cal-detail-inner { padding: 10px 16px; overflow-y: auto; max-height: 220px; }
-.cal-detail-title { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted-lt); margin-bottom: 8px; }
-.cal-detail-item { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
-.cal-detail-item:last-child { border-bottom: none; }
-.cal-detail-icon { font-size: 0.75rem; flex-shrink: 0; margin-top: 1px; }
-.cal-detail-text { font-size: 0.8rem; color: var(--text); flex: 1; }
-.cal-detail-meta { font-size: 0.65rem; color: var(--muted); margin-top: 2px; }
 
 /* ── DW FLOATING TIMER ── */
 .dw-float {
@@ -803,28 +762,10 @@ input[type=number] { max-width: 80px; text-align: center; }
 .tt-float.overtime .tt-time { color:var(--danger); }
 #tt-ring-fg { transition:stroke-dashoffset 1s linear; }
 .tt-insight { background:var(--surface); border:1px solid var(--border2); border-left:3px solid var(--today); border-radius:var(--r); padding:10px 12px; margin-bottom:12px; font-size:0.85rem; color:var(--text); }
-/* ── WIP-Limit Heute ── */
-.wip-banner { background:var(--warn-bg); border:1px solid var(--warn); border-radius:var(--r); padding:10px 12px; margin-bottom:12px; font-size:0.85rem; color:var(--text); }
 /* ── Quick-Capture Speichern-Button (Pflicht für Mobile: Enter-Taste unzuverlässig bei Android-IME) ── */
 .quick-save-btn { margin-top: 10px; width: 100%; padding: 12px; background: var(--accent); color: #0d1117; border: none; border-radius: 8px; font-weight: 700; font-size: 0.95rem; cursor: pointer; transition: transform .1s, background .15s; }
 .quick-save-btn:active { transform: scale(0.97); }
 .quick-save-btn:hover { background: var(--accent-dk); }
-/* ── Agenda (Kalender-Tab) ── */
-.ag-wrap { padding-bottom: 40px; }
-.ag-head { font-size: 0.95rem; font-weight: 700; color: var(--text); margin-bottom: 4px; }
-.ag-day-head { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 18px 0 7px; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
-.ag-day-head.ag-today { color: var(--accent); border-color: rgba(57,255,20,.35); }
-.ag-day-head.ag-overdue { color: var(--danger); border-color: rgba(248,81,73,.4); }
-.ag-count { margin-left: auto; font-size: 0.66rem; color: var(--muted-lt); text-transform: none; letter-spacing: 0; }
-.ag-row { display: flex; align-items: center; gap: 9px; padding: 11px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); margin-bottom: 5px; cursor: pointer; font-size: 0.9rem; transition: background .12s; }
-.ag-row:hover, .ag-row:active { background: var(--surface2); }
-.ag-row-overdue { border-color: rgba(248,81,73,.4); }
-.ag-time { font-variant-numeric: tabular-nums; font-size: 0.78rem; color: var(--today); min-width: 42px; font-weight: 600; flex-shrink: 0; }
-.ag-time-empty { color: var(--muted-lt); }
-.ag-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-.ag-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
-.ag-due-label { font-size: 0.68rem; color: var(--danger); flex-shrink: 0; }
-.ag-empty { font-size: 0.8rem; color: var(--muted-lt); padding: 4px 10px 2px; }
 /* ── Ungeplante Arbeit & Protokoll-Löschung ── */
 .quick-alt-row { display: flex; gap: 8px; margin-top: 8px; }
 .quick-alt-btn { flex: 1; padding: 10px 6px; background: var(--surface2); color: var(--text); border: 1px solid var(--border2); border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: border-color .15s, transform .1s; }
@@ -906,15 +847,6 @@ body.light-mode ::selection { background: rgba(26,127,55,.18); }
 body.light-mode .quick-save-btn, body.light-mode .st-chk { color: #ffffff; }
 body.light-mode #tt-ring-fg + * {}
 body.light-mode .tt-float svg circle:first-child { stroke: rgba(0,0,0,.1); }
-/* ── Prokrastinations-Bewusstheit ── */
-.pa-ask { font-size: 0.85rem; color: var(--text); background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--r); padding: 10px 12px; line-height: 1.4; }
-.pa-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-/* ── Die Weiche (Frosch-Streifen in der Schnellerfassung) ── */
-.pa-strip-inner { display: flex; align-items: center; gap: 10px; background: var(--warn-bg); border: 1px solid var(--warn); border-radius: var(--r); padding: 9px 11px; margin-bottom: 12px; }
-.pa-strip-text { flex: 1; min-width: 0; font-size: 0.82rem; color: var(--text); line-height: 1.35; }
-.pa-strip-text b { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
-.pa-strip-step { font-size: 0.74rem; color: var(--muted); }
-.pa-five { flex-shrink: 0; border-color: var(--accent); color: var(--accent); font-weight: 700; }
 /* ── Action-Toast (Deal/Kette) ── */
 .toast.toast-action { pointer-events: auto; max-width: min(92vw, 360px); line-height: 1.4; border-left-color: var(--warn); }
 .toast-btns { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
@@ -924,13 +856,7 @@ body.light-mode .tt-float svg circle:first-child { stroke: rgba(0,0,0,.1); }
 .st-title { cursor: text; }
 .quick-alt-btn.sel { border-color: var(--accent); color: var(--accent); background: rgba(57,255,20,.07); }
 body.light-mode .quick-alt-btn.sel { background: rgba(26,127,55,.08); }
-#pa-avoid-btn.sel { border-color: var(--warn); color: var(--warn); background: var(--warn-bg); }
 .loop-decide { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px 12px; }
-/* ── Review-Filter ── */
-.rv-filter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 14px; }
-.rv-filter .qe-btn { opacity: 0.45; }
-.rv-filter .qe-btn.rv-on { opacity: 1; border-color: var(--accent); color: var(--accent); }
-.rv-proj { background: var(--surface2); color: var(--text); border: 1px solid var(--border2); border-radius: var(--r); padding: 5px 8px; font-size: 0.78rem; margin-left: auto; }
 /* ── Nav ohne Gruppierung (06/2026): eine durchgehende Liste ── */
 .sidebar-label { display: none; }
 .sidebar-divider { display: none; }
@@ -964,7 +890,6 @@ body.light-mode .quick-alt-btn.sel { background: rgba(26,127,55,.08); }
     <button class="btn-icon" id="sort-btn" onclick="toggleSortMenu(event)" title="Sortieren"><span id="sort-btn-label">↕</span></button>
     <button class="btn-icon" id="focus-btn" onclick="toggleFocusMode()" title="Fokus-Modus">◎</button>
     <button class="btn-icon" id="dw-top-btn" onclick="switchTab('deepwork')" title="Deep Work">🎯</button>
-    <button class="btn-icon" onclick="reviewOpen()" title="Review">🗂</button>
     <button class="btn-icon" id="more-btn" onclick="toggleMoreMenu(event)" title="Mehr">⋯</button>
     <button class="btn-icon btn-primary" id="main-add-btn" onclick="openAddModal()">+ Neu</button>
   </div>
@@ -1028,9 +953,6 @@ body.light-mode .quick-alt-btn.sel { background: rgba(26,127,55,.08); }
       </div>
       <div class="nav-item" data-tab="focus" onclick="switchTab('focus')">
         <span class="ni-icon">★</span><span class="ni-label">Fokus</span>
-      </div>
-      <div class="nav-item" data-tab="calendar" onclick="switchTab('calendar')">
-        <span class="ni-icon">🗓️</span><span class="ni-label">Kalender</span>
       </div>
       <div class="nav-item" data-tab="deepwork" onclick="switchTab('deepwork')" style="display:none;">
         <span class="ni-icon">🎯</span><span class="ni-label">Deep Work</span>
@@ -1173,25 +1095,6 @@ body.light-mode .quick-alt-btn.sel { background: rgba(26,127,55,.08); }
       </div>
     </div>
 
-    <div class="field">
-      <label>🐸 Frosch <span style="color:var(--muted);font-size:0.68rem;font-weight:300;">– kostet besondere Überwindung</span></label>
-      <div style="display:flex;align-items:center;gap:14px;margin-top:2px;">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-          <input type="checkbox" id="f-frog" style="width:18px;height:18px;accent-color:#4caf82;cursor:pointer;"/>
-          <span style="font-size:0.88rem;color:var(--muted);">Als Frosch markieren</span>
-        </label>
-        <div id="frog-dread-row" style="display:none;align-items:center;gap:6px;">
-          <span style="font-family:var(--font-mono,monospace);font-size:0.65rem;color:var(--muted);">Dread:</span>
-          <div class="dread-picker" id="dread-picker">
-            <button class="dread-btn" data-val="1" onclick="setDread(1)">😊</button>
-            <button class="dread-btn" data-val="2" onclick="setDread(2)">🙂</button>
-            <button class="dread-btn lit" data-val="3" onclick="setDread(3)">😐</button>
-            <button class="dread-btn" data-val="4" onclick="setDread(4)">😟</button>
-            <button class="dread-btn" data-val="5" onclick="setDread(5)">😰</button>
-          </div>
-        </div>
-      </div>
-    </div>
 
     <div class="field">
       <label>Projekt (optional)</label>
@@ -1303,21 +1206,6 @@ body.light-mode .quick-alt-btn.sel { background: rgba(26,127,55,.08); }
     <div class="modal-actions">
       <button class="btn btn-cancel" onclick="closeWaitModal()">Abbrechen</button>
       <button class="btn btn-save" onclick="saveWait()">Zurückstellen</button>
-    </div>
-  </div>
-</div>
-
-<!-- REVIEW MODAL -->
-<div class="modal-overlay" id="review-overlay" onclick="handleReviewOverlayClick(event)">
-  <div class="modal">
-    <div class="modal-title">Wöchentlicher Review</div>
-    <div class="review-header">
-      <h2>Inbox leeren · Horizonte prüfen · System vertrauen</h2>
-      <p>Gehe jede Aufgabe durch. Ist sie noch relevant? Stimmt der Horizont? Hat sie den richtigen Impact?</p>
-    </div>
-    <div id="review-content"></div>
-    <div class="modal-actions">
-      <button class="btn btn-save" onclick="closeReviewModal()">Review abschließen</button>
     </div>
   </div>
 </div>
@@ -1613,7 +1501,7 @@ let projects = loadProjects();
 let logEntries = loadLog();
 let currentTab = 'inbox';
 let plannedSub = 'week';   // Sub-Horizont in "Geplant": week|month|later|maybe
-let focusSub = 'frogs';    // Sub-Ansicht in "Fokus": frogs|matrix|impact
+let focusSub = 'matrix';   // Sub-Ansicht in "Fokus": matrix|impact
 let currentProjectFilter = null;
 let editingId = null;
 let editingProjectId = null;
@@ -1825,7 +1713,7 @@ function updateStats() {
 }
 function updateStatsDisabled_() {
   const bar = document.getElementById('stats-bar');
-  if (currentTab === 'inbox' || currentTab === 'today' || currentTab === 'waiting' || currentTab === 'matrix' || currentTab === 'impact' || currentTab === 'frogs' || currentTab === 'log') {
+  if (currentTab === 'inbox' || currentTab === 'today' || currentTab === 'waiting' || currentTab === 'matrix' || currentTab === 'impact' || currentTab === 'log') {
     bar.style.display = 'grid';
     const nonRecur = tasks.filter(t => !t.recurring || t.recurring === 'none');
     document.getElementById('stat-overdue').textContent =
@@ -1859,9 +1747,7 @@ function setPlannedSub(sub) { plannedSub = sub; renderList(); }
 
 // Segment-Umschalter für "Fokus"
 function subnavFocusHtml() {
-  const frogCount = tasks.filter(t => t.frog === true && !t.waiting).length;
   const segs = [
-    { id: 'frogs',  label: '🐸 Frösche', badge: frogCount },
     { id: 'matrix', label: '⊞ Matrix' },
     { id: 'impact', label: '★ Impact' },
   ];
@@ -1880,12 +1766,11 @@ function renderList() {
     renderHorizonInto(plannedSub);
     return;
   }
-  // Sammel-Ansicht "Fokus": Frösche/Matrix/Impact über Segment-Umschalter
+  // Sammel-Ansicht "Fokus": Matrix/Impact über Segment-Umschalter
   if (currentTab === 'focus') {
     if (subnav) subnav.innerHTML = subnavFocusHtml();
-    if (focusSub === 'matrix') renderMatrixTab();
-    else if (focusSub === 'impact') renderImpactTab();
-    else renderFrogsTab();
+    if (focusSub === 'impact') renderImpactTab();
+    else renderMatrixTab();
     return;
   }
   if (subnav) subnav.innerHTML = '';
@@ -1896,10 +1781,8 @@ function renderList() {
   if (currentTab === 'matrix') { renderMatrixTab(); return; }
   if (currentTab === 'overdue') { renderOverdueTab(); return; }
   if (currentTab === 'impact') { renderImpactTab(); return; }
-  if (currentTab === 'frogs') { renderFrogsTab(); return; }
   if (currentTab === 'log') { renderLogTab(); return; }
   if (currentTab === 'deepwork') { renderDeepWorkTab(); return; }
-  if (currentTab === 'calendar') { renderCalendarTab(); return; }
   renderHorizonInto(currentTab);
 }
 
@@ -1953,15 +1836,7 @@ function renderHorizonInto(tab) {
       html += `<div class="section-header" style="margin-top:14px;"><span class="section-label">☀️ Aufgaben</span><div class="section-line"></div></div>`;
     }
     const routines = sorted.filter(t => t.recurring && t.recurring !== 'none');
-    if (oneShot.length > 5) {
-      const top = oneShot.slice(0, 5), rest = oneShot.slice(5);
-      html += `<div class="wip-banner">🧠 <b>${oneShot.length} Aufgaben für heute</b> – das überfordert jedes Gehirn. Fokus auf die obersten 5; der Rest wartet sicher unten.</div>`;
-      top.forEach(t => { html += taskCard(t); });
-      html += `<div class="section-header" style="cursor:pointer;" onclick="wipExpanded=!wipExpanded;renderList()"><span class="section-label">${wipExpanded ? '▾' : '▸'} ${rest.length} weitere ${wipExpanded ? 'ausblenden' : 'anzeigen'} (Overwhelm-Schutz)</span><div class="section-line"></div></div>`;
-      if (wipExpanded) rest.forEach(t => { html += taskCard(t); });
-    } else {
-      oneShot.forEach(t => { html += taskCard(t); });
-    }
+    oneShot.forEach(t => { html += taskCard(t); });
     if (routines.length) {
       html += `<div class="section-header"><span class="section-label">↻ Heutige Routinen</span><div class="section-line"></div></div>`;
       routines.forEach(t => { html += taskCard(t, true); });
@@ -2011,13 +1886,6 @@ function taskCard(task, isRecurring = false) {
   }
   if (task.started) {
     tags += `<span class="tag" style="color:var(--warn);border-color:var(--warn);background:var(--warn-bg);">⏯ Angefangen</span>`;
-  }
-  if (task.avoidance) {
-    tags += `<span class="tag tag-clickable" style="color:var(--muted);border-style:dashed;" onclick="paToggleAvoidance('${task.id}',event)" title="Bewusst erkanntes Ausweichen – Tipp entfernt die Markierung">🙈 Ausweichen</span>`;
-  }
-  if (task.frog) {
-    const dreadEmoji = ['','😊','🙂','😐','😟','😰'][task.dread || 3];
-    tags += `<span class="tag tag-frog">🐸 Frosch ${dreadEmoji}</span>`;
   }
   if (task.recurring && task.recurring !== 'none') {
     tags += `<span class="tag tag-recurring tag-clickable" onclick="qeOpenField('${task.id}','recurring',event)">${recurLabel(task)}</span>`;
@@ -2131,7 +1999,7 @@ function taskCard(task, isRecurring = false) {
 
   const note = (task.note && expanded) ? `<div class="task-note">${escHtml(task.note)}</div>` : '';
 
-  return `<div class="task-card urgency-${urg}${task.frog ? ' is-frog' : ''}${task.started ? ' is-started' : ''}${expanded ? ' expanded' : ''}" id="card-${task.id}" onclick="toggleExpand('${task.id}',event)">
+  return `<div class="task-card urgency-${urg}${task.started ? ' is-started' : ''}${expanded ? ' expanded' : ''}" id="card-${task.id}" onclick="toggleExpand('${task.id}',event)">
     ${task.recurring && task.recurring !== 'none' ? '<div class="recurring-dot"></div>' : ''}
     <div class="task-top">
       <div class="task-check ${''}" onclick="checkTask('${task.id}',event)"></div>
@@ -2315,30 +2183,7 @@ function checkTask(id, e) {
         timeMsg = ` ⏱ ${doneTask.timeSpent} Min erfasst`;
       }
     }
-    let frogNudge = '';
-    let dealPrompt = false;
-    if (doneTask?.avoidance && paFrogOpen()) {
-      dealPrompt = true;
-    } else if (!doneTask?.frog && paFrogOpen() && n >= 3) {
-      try {
-        const fn = JSON.parse(localStorage.getItem('iab_frognudge_v1') || '{}');
-        const cnt = fn.date === todayStr() ? (fn.count || 0) : 0;
-        if (cnt < 2) {
-          frogNudge = ' · 🐸 wartet – ein Mini-Schritt?';
-          localStorage.setItem('iab_frognudge_v1', JSON.stringify({ date: todayStr(), count: cnt + 1 }));
-        }
-      } catch (e) {}
-    }
-    const baseMsg = (doneTask?.frog ? '🐸 Frosch gegessen!' : `✓ Erledigt – Nr. ${n} heute!`) + timeMsg + (strk > 1 ? ' 🔥' + strk : '');
-    if (paCheckChain()) {
-      // Ketten-Intervention hat Vorrang und enthält bereits die Wahlmöglichkeiten
-    } else if (dealPrompt) {
-      const fr = paTopFrog();
-      showActionToast(`${escHtml(baseMsg)} · Deal einlösen?
-        <div class="toast-btns"><button class="qe-btn" onclick="hideToast();paFiveMin('${fr.id}')">⏱ 5 Min Frosch jetzt</button></div>`, 9000);
-    } else {
-      showToast(baseMsg + frogNudge);
-    }
+    showToast(`✓ Erledigt – Nr. ${n} heute!` + timeMsg + (strk > 1 ? ' 🔥' + strk : ''));
     render();
   };
   fireConfetti(...cardCenter(id));
@@ -2547,38 +2392,10 @@ function dayReportData() {
   return {
     planned:   todays.filter(e => e.type !== 'unplanned').length,
     unplanned: todays.filter(e => e.type === 'unplanned').length,
-    frogs:     todays.filter(e => e.frog).length,
     loops:     tasks.filter(t => t.started && !t.waiting).length,
-    avoided:   todays.filter(e => e.avoidedFrog === true).length,
-    frogOpen:  paFrogOpen(),
   };
 }
 
-// ── REFLEXION (externalisierend: "Was hat geschützt?", nie "Warum hast du nicht") ──
-const PA_REFLECT_KEY = 'iab_reflect_v1';
-const PA_REASONS = ['Zu groß', 'Unklarer Start', 'Energielos', 'Angst', 'Unterbrechungen', 'War ok so'];
-
-function paReflectList() {
-  try { return JSON.parse(localStorage.getItem(PA_REFLECT_KEY) || '[]'); } catch (e) { return []; }
-}
-
-function paReflect(reason, ev) {
-  if (ev) ev.stopPropagation();
-  const list = paReflectList().filter(r => r.date !== todayStr());
-  list.push({ date: todayStr(), reason });
-  localStorage.setItem(PA_REFLECT_KEY, JSON.stringify(list.slice(-60)));
-  if (reason === 'Zu groß' || reason === 'Unklarer Start') {
-    const frog = tasks.find(t => t.frog && !t.waiting);
-    if (frog) {
-      showToast('🧩 Genau dafür gibt es Zerlegen – ich bring dich hin');
-      localStorage.setItem(DAYREPORT_KEY, todayStr());
-      goToTask(frog.id);
-      return;
-    }
-  }
-  showToast(reason === 'War ok so' ? '✓ Notiert – manche Tage sind so' : '🫶 Erkannt ist halb verändert – notiert');
-  render();
-}
 
 function dayReportHtml() {
   if (new Date().getHours() < 18) return '';
@@ -2591,20 +2408,9 @@ function dayReportHtml() {
   const verdict = sum > 0
     ? 'Du hast mehr geschafft, als es sich anfühlt.'
     : 'Heute war Pause – auch das ist okay.';
-  const frogLine = r.frogs
-    ? '🐸 Frosch erledigt – Königsdisziplin!'
-    : r.frogOpen
-      ? '🐸 Der Frosch wartet noch' + (r.avoided ? ` · ${r.avoided}× ehrlich als Ausweichen erkannt` : '')
-      : '';
-  const reflected = paReflectList().some(x => x.date === todayStr());
-  const askLine = (!reflected && (r.frogOpen || r.avoided))
-    ? `<div class="pa-ask" style="margin-top:8px;">Was hat heute vorm Wichtigsten geschützt?
-        <div class="pa-btns">${PA_REASONS.map(x => `<button class="qe-btn" onclick="paReflect('${x}',event)">${x}</button>`).join('')}</div></div>`
-    : '';
   return `<div class="day-report">
     <div class="day-report-title">🌙 Dein Tag in Wahrheit</div>
-    <div class="day-report-body"><b>${r.planned}</b> geplant + <b style="color:var(--warn);">${r.unplanned}</b> ungeplant erledigt${loopsTxt}${frogLine ? '<br>' + frogLine : ''}<br>${verdict}</div>
-    ${askLine}
+    <div class="day-report-body"><b>${r.planned}</b> geplant + <b style="color:var(--warn);">${r.unplanned}</b> ungeplant erledigt${loopsTxt}<br>${verdict}</div>
     <button class="qe-btn" onclick="dayReportDismiss()" style="margin-top:8px;">Gesehen ✓</button>
   </div>`;
 }
@@ -2963,28 +2769,6 @@ async function notifShow(title, body) {
   try { new Notification(title, { body, icon: 'icon-192.png' }); } catch (e) {}
 }
 
-// ── AUTO-REVIEW: Sonntag ab 18 Uhr einmalig öffnen ──
-const REVIEW_AUTO_KEY = 'iab_review_auto_v1';
-
-function reviewAutoCheck() {
-  const now = new Date();
-  if (now.getDay() !== 0 || now.getHours() < 18) return false;
-  if (localStorage.getItem(REVIEW_AUTO_KEY) === todayStr()) return false;
-  if (!currentUser) return false; // erst nach Login
-  // Nichts unterbrechen: offene Overlays haben Vorrang, nächster Tick versucht es erneut
-  const busy = ['review-overlay', 'modal-overlay', 'quick-overlay'].some(id => {
-    const el = document.getElementById(id);
-    return el && el.classList.contains('open');
-  });
-  if (busy) return false;
-  localStorage.setItem(REVIEW_AUTO_KEY, todayStr());
-  reviewOpen();
-  showToast('🗂 Sonntags-Review – 5 Minuten reichen');
-  return true;
-}
-setInterval(reviewAutoCheck, 60000);
-setTimeout(reviewAutoCheck, 2500);
-
 function notifTick() {
   if (!notifPref() || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
   const sent = notifSentMap().sent;
@@ -3001,11 +2785,6 @@ function notifTick() {
   });
   // 2) Überfällig-Digest: 1× täglich ab 9 Uhr, sanft formuliert
   const od = tasks.filter(t => !t.waiting && (!t.recurring || t.recurring === 'none') && diffDays(t.due) !== null && diffDays(t.due) < 0).length;
-  // 2b) Sonntags-Review-Erinnerung ab 18 Uhr
-  if (!sent['weekly-review'] && now.getDay() === 0 && now.getHours() >= 18) {
-    notifShow('🗂 Zeit für den Sonntags-Review', 'Inbox leeren · Horizonte prüfen · System vertrauen. 5 Minuten reichen.');
-    notifMarkSent('weekly-review');
-  }
   // 3) Tagesbericht ab 18 Uhr
   if (!sent['day-report'] && now.getHours() >= 18) {
     const r = dayReportData();
@@ -3029,10 +2808,8 @@ const AI_BREAKDOWN_PROMPT = 'Du hilfst einer Person mit ADHS, eine blockierende 
 function aiGetKey() { return localStorage.getItem(AI_KEY_STORAGE) || ''; }
 
 function aiBtnHtml(t) {
-  const hot = t.frog && (t.dread || 0) >= 4;
-  const style = hot ? 'style="border-color:var(--accent);color:var(--accent);"' : '';
   const keyDel = aiGetKey() ? `<button class="qe-btn" onclick="aiDeleteKey(event)" title="Gespeicherten API-Key von diesem Gerät löschen" style="opacity:0.5;">🔑✕</button>` : '';
-  return `<button class="qe-btn" id="ai-btn-${t.id}" ${style} onclick="aiBreakdown('${t.id}',event)">🤖 Zerlegen lassen${hot ? ' (gegen den Widerstand)' : ''}</button>${keyDel}`;
+  return `<button class="qe-btn" id="ai-btn-${t.id}" onclick="aiBreakdown('${t.id}',event)">🤖 Zerlegen lassen</button>${keyDel}`;
 }
 
 function aiShowKeyForm(taskId) {
@@ -3069,7 +2846,7 @@ async function aiBreakdown(taskId, ev) {
   const btn = document.getElementById('ai-btn-' + taskId);
   if (btn) { btn.disabled = true; btn.textContent = '🤖 denkt…'; }
   try {
-    const ctx = [t.title, t.note ? 'Kontext: ' + t.note : '', t.frog ? 'Aufschiebe-Level: ' + (t.dread || 3) + '/5' : ''].filter(Boolean).join('\n');
+    const ctx = [t.title, t.note ? 'Kontext: ' + t.note : ''].filter(Boolean).join('\n');
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -3133,7 +2910,6 @@ function handleLaunchParams(search) {
 const TT_EFFORT_MIN = { s: 15, m: 60, l: 90 };
 const TT_CIRC = 119.4;
 let ttState = { taskId: null, title: '', totalSec: 0, startedAt: null, interval: null, alerted: false };
-let wipExpanded = false;
 
 function ttStart(taskId, ev, minutesOverride) {
   if (ev) ev.stopPropagation();
@@ -3223,7 +2999,6 @@ function ttDone() {
 function switchTab(tab) {
   currentTab = tab;
   currentProjectFilter = null;
-  wipExpanded = false;
   expandedIds.clear();
   document.querySelectorAll('.nav-item[data-tab]').forEach(el => {
     el.classList.toggle('active', el.dataset.tab === tab);
@@ -3260,7 +3035,6 @@ function openAddModal() {
   setEffortDirect(null);
   setEnergyDirect(null);
   setRecurPill('none');
-  initFrogField(false, 3);
   openModal();
 }
 
@@ -3286,7 +3060,6 @@ function openEditModal(id, e) {
   setContextPill(task.context || null);
   setEffortDirect(task.effort || null);
   setEnergyDirect(task.energy || null);
-  initFrogField(task.frog || false, task.dread || 3);
   setRecurPill(task.recurring || 'none');
   if (task.recurring === 'custom') {
     document.getElementById('f-recur-days').value = task.recurDays || 7;
@@ -3325,8 +3098,6 @@ function saveTask() {
       task.context  = fContext;
       task.effort   = fEffort;
       task.energy   = fEnergy;
-      task.frog     = document.getElementById('f-frog').checked;
-      task.dread    = task.frog ? fDread : null;
       task.projectId = document.getElementById('f-project').value || null;
       task.recurring= recur;
       task.recurDays= recur === 'custom' ? days : null;
@@ -3345,8 +3116,8 @@ function saveTask() {
       context:   fContext,
       effort:    fEffort,
       energy:    fEnergy,
-      frog:      document.getElementById('f-frog').checked,
-      dread:     document.getElementById('f-frog').checked ? fDread : null,
+      frog:      false,
+      dread:     null,
       projectId: document.getElementById('f-project').value || null,
       recurring: recur,
       recurDays: recur === 'custom' ? days : null,
@@ -3357,12 +3128,6 @@ function saveTask() {
   }
 
   save(tasks);
-  // Frosch-Sync mit Tracker
-  const savedTask = tasks.find(t => t.id === editingId) || tasks[tasks.length - 1];
-  if (savedTask) {
-    if (savedTask.frog) syncFrogToTracker(savedTask);
-    else removeFrogFromTracker(savedTask.id);
-  }
   closeModal();
   render();
 }
@@ -3441,160 +3206,6 @@ pillSetup('effort-pills',  'fEffort',  setEffortPill);
 pillSetup('energy-pills',  'fEnergy',  setEnergyPill);
 pillSetup('recur-pills',   'fRecur',   setRecurPill);
 
-// ── REVIEW MODAL ──
-// ── REVIEW-FILTER: Sektionen zu-/abschaltbar, optional auf ein Projekt begrenzt ──
-const REVIEW_SECTIONS_ALL = { frozen: 1, overdue: 1, month: 1, later: 1, maybe: 1 };
-let reviewFilter = { sec: { ...REVIEW_SECTIONS_ALL }, projectId: '' };
-
-function reviewOpen() {
-  reviewFilter = { sec: { ...REVIEW_SECTIONS_ALL }, projectId: '' };
-  openReviewModal();
-}
-
-function reviewToggleSec(key, ev) {
-  if (ev) ev.stopPropagation();
-  reviewFilter.sec[key] = reviewFilter.sec[key] ? 0 : 1;
-  openReviewModal();
-}
-
-function reviewSetProject(pid) {
-  reviewFilter.projectId = pid || '';
-  openReviewModal();
-}
-
-function openReviewModal() {
-  const content = document.getElementById('review-content');
-  const pf = t => !reviewFilter.projectId || t.projectId === reviewFilter.projectId;
-  const overdueAll = tasks.filter(t => diffDays(t.due) !== null && diffDays(t.due) < 0).filter(pf);
-  const frozenAll  = tasks.filter(t => t.started && loopAgeDays(t) >= LOOP_REVIEW_DAYS).filter(pf);
-  const monthAll   = tasks.filter(t => t.horizon === 'month' && (!t.recurring || t.recurring === 'none') && !t.waiting).filter(pf);
-  const maybeAll   = tasks.filter(t => t.horizon === 'maybe').filter(pf);
-  const laterAll   = tasks.filter(t => t.horizon === 'later').filter(pf);
-  const overdue = reviewFilter.sec.overdue ? overdueAll : [];
-  const frozen  = reviewFilter.sec.frozen  ? frozenAll  : [];
-  const month   = reviewFilter.sec.month   ? monthAll   : [];
-  const maybe   = reviewFilter.sec.maybe   ? maybeAll   : [];
-  const later   = reviewFilter.sec.later   ? laterAll   : [];
-
-  // Filterleiste: Sektions-Chips (mit Anzahl) + Projektauswahl
-  const chip = (key, label, count) =>
-    `<button class="qe-btn${reviewFilter.sec[key] ? ' rv-on' : ''}" onclick="reviewToggleSec('${key}',event)">${label} ${count}</button>`;
-  let html = `<div class="rv-filter">
-    ${chip('frozen', '🧊', frozenAll.length)}${chip('overdue', '⚠️', overdueAll.length)}${chip('month', '🗓 Monat', monthAll.length)}${chip('later', '🕰 Irgendwann', laterAll.length)}${chip('maybe', '🤔 Vielleicht', maybeAll.length)}
-    <select class="rv-proj" onchange="reviewSetProject(this.value)">
-      <option value="">📁 Alle Projekte</option>
-      ${projects.filter(p => p.status !== 'done').map(p =>
-        `<option value="${p.id}"${reviewFilter.projectId === p.id ? ' selected' : ''}>${escHtml(p.name)}</option>`).join('')}
-    </select>
-  </div>`;
-
-  if (frozen.length) {
-    html += `<div class="section-header"><span class="section-label" style="color:var(--danger)">🧊 Festgefahrene Schleifen (${frozen.length})</span><div class="section-line"></div></div>`;
-    frozen.forEach(t => {
-      html += `<div class="task-card is-started" style="margin-bottom:8px;">
-        <div class="task-top"><div class="task-body">
-          <div class="task-title">${escHtml(t.title)}</div>
-          <div class="loop-age" style="margin-left:0;color:var(--danger);">seit ${loopAgeDays(t)} Tagen offen</div>
-          <div class="task-actions">
-            <button class="task-action-btn" onclick="loopToFrog('${t.id}');openReviewModal()">🐸 Zum Frosch</button>
-            <button class="task-action-btn" onclick="loopPark('${t.id}');openReviewModal()">💤 Parken</button>
-            <button class="task-action-btn del" onclick="loopRelease('${t.id}');openReviewModal()">✂️ Loslassen</button>
-          </div>
-        </div></div>
-      </div>`;
-    });
-  }
-
-  if (overdue.length) {
-    html += `<div class="section-header"><span class="section-label" style="color:var(--danger)">⚠️ Überfällig (${overdue.length})</span><div class="section-line"></div></div>`;
-    overdue.forEach(t => {
-      html += `<div class="task-card urgency-overdue" style="margin-bottom:8px;">
-        <div class="task-top"><div class="task-body">
-          <div class="task-title">${escHtml(t.title)}</div>
-          <div class="task-meta"><span class="due-tag due-overdue">📅 ${fmtDue(t)?.label||''}</span></div>
-          <div class="task-actions">
-            <button class="task-action-btn" onclick="reviewReschedule('${t.id}')">📅 Verschieben</button>
-            <button class="task-action-btn del" onclick="reviewDelete('${t.id}')">🗑 Löschen</button>
-          </div>
-        </div></div>
-      </div>`;
-    });
-  }
-
-  if (month.length) {
-    html += `<div class="section-header"><span class="section-label">🗓 Diesen Monat (${month.length})</span><div class="section-line"></div></div>`;
-    month.forEach(t => {
-      html += `<div class="task-card urgency-ok" style="margin-bottom:8px;">
-        <div class="task-top"><div class="task-body">
-          <div class="task-title">${escHtml(t.title)}</div>
-          <div class="task-actions">
-            <button class="task-action-btn" onclick="reviewActivate('${t.id}')">▶ Diese Woche angehen</button>
-            <button class="task-action-btn del" onclick="reviewDelete('${t.id}')">🗑 Löschen</button>
-          </div>
-        </div></div>
-      </div>`;
-    });
-  }
-
-  if (later.length) {
-    html += `<div class="section-header"><span class="section-label">🗓 Irgendwann (${later.length})</span><div class="section-line"></div></div>`;
-    later.forEach(t => {
-      html += `<div class="task-card urgency-ok" style="margin-bottom:8px;">
-        <div class="task-top"><div class="task-body">
-          <div class="task-title">${escHtml(t.title)}</div>
-          <div class="task-actions">
-            <button class="task-action-btn" onclick="reviewActivate('${t.id}')">▶ Diese Woche angehen</button>
-            <button class="task-action-btn del" onclick="reviewDelete('${t.id}')">🗑 Löschen</button>
-          </div>
-        </div></div>
-      </div>`;
-    });
-  }
-
-  if (maybe.length) {
-    html += `<div class="section-header"><span class="section-label">🤔 Vielleicht nie (${maybe.length})</span><div class="section-line"></div></div>`;
-    maybe.forEach(t => {
-      html += `<div class="task-card urgency-ok" style="margin-bottom:8px;">
-        <div class="task-top"><div class="task-body">
-          <div class="task-title">${escHtml(t.title)}</div>
-          <div class="task-actions">
-            <button class="task-action-btn" onclick="reviewActivate('${t.id}')">▶ Aktivieren</button>
-            <button class="task-action-btn del" onclick="reviewDelete('${t.id}')">🗑 Endgültig löschen</button>
-          </div>
-        </div></div>
-      </div>`;
-    });
-  }
-
-  if (!html) {
-    html = `<div class="empty"><div class="empty-icon">🎉</div><div class="empty-text">Nichts zu reviewen. System läuft sauber.</div></div>`;
-  }
-
-  content.innerHTML = html;
-  document.getElementById('review-overlay').classList.add('open');
-}
-
-function closeReviewModal() {
-  document.getElementById('review-overlay').classList.remove('open');
-  render();
-}
-function handleReviewOverlayClick(e) {
-  if (e.target === document.getElementById('review-overlay')) closeReviewModal();
-}
-function reviewDelete(id) {
-  tasks = tasks.filter(t => t.id !== id);
-  save(tasks);
-  openReviewModal();
-}
-function reviewActivate(id) {
-  const t = tasks.find(x => x.id === id);
-  if (t) { t.horizon = 'week'; save(tasks); }
-  openReviewModal();
-}
-function reviewReschedule(id) {
-  closeReviewModal();
-  openEditModal(id, { stopPropagation: () => {} });
-}
 
 
 // ── PROJECTS ──
@@ -3839,23 +3450,11 @@ function loopAgeDays(t) {
 
 function loopDecideHtml(t) {
   return `<div class="loop-decide">
-    <button class="qe-btn" style="border-color:var(--accent);color:var(--accent);" onclick="loopToFrog('${t.id}',event)">🐸 Zum Frosch</button>
     <button class="qe-btn" onclick="loopPark('${t.id}',event)">💤 Bewusst parken</button>
     <button class="qe-btn" style="border-color:var(--danger);color:var(--danger);" onclick="loopRelease('${t.id}',event)">✂️ Loslassen</button>
   </div>`;
 }
 
-function loopToFrog(id, ev) {
-  if (ev) ev.stopPropagation();
-  const t = tasks.find(x => x.id === id);
-  if (!t) return;
-  t.frog = true;
-  t.dread = t.dread || 4;
-  t.horizon = 'today';
-  save(tasks);
-  render();
-  showToast('🐸 Befördert – Weiche, 5-Min-Brücke und Zerlegen arbeiten jetzt dafür');
-}
 
 function loopPark(id, ev) {
   if (ev) ev.stopPropagation();
@@ -4024,7 +3623,6 @@ function openQuick() {
   setQuickImpact(3);
   attachQuickListener();
   setQuickMode('capture');
-  paRenderStrip();
   setTimeout(() => document.getElementById('quick-input').focus(), 180);
 }
 
@@ -4074,10 +3672,7 @@ function qcPad(s){ return String(s).padStart(2,'0'); }
 
 function parseQuickInput(text) {
   let s = ' ' + (text || '') + ' ';
-  const res = { title:'', due:null, due_time:null, horizon:null, context:null, impact:null, projectId:null, frog:false };
-
-  // 1) Frosch
-  if (/🐸/.test(s) || /(^|\s)!frosch(\s|$)/i.test(s)) { res.frog = true; s = s.replace(/🐸/g,' ').replace(/(^|\s)!frosch(\s|$)/ig,' '); }
+  const res = { title:'', due:null, due_time:null, horizon:null, context:null, impact:null, projectId:null };
 
   // 2) Impact: ★-Wiederholung ODER !1..!5
   const stars = (s.match(/★/g) || []).length;
@@ -4194,7 +3789,6 @@ function renderQuickPreview() {
   if (p.context) { const cl = { focus:'🧠 Fokus', quick:'⚡ 10 Min', phone:'📞 Tel', mobile:'🚶 Unterwegs', team:'👥 Team', research:'📋 Recherche', docs:'📂 Unterlagen', it:'📲 IT', pc:'💻 PC', talk:'💬 Absprache', lexware:'💸 Lexware', people:'😬 people pleasing' }; chips += '<span class="qc-chip">' + (cl[p.context]||p.context) + '</span>'; }
   if (p.impact) chips += '<span class="qc-chip">' + '★'.repeat(p.impact) + '</span>';
   if (p.projectId && typeof projects !== 'undefined') { const pr = projects.find(x=>x.id===p.projectId); if (pr) chips += '<span class="qc-chip" style="border-color:'+pr.color+';color:'+pr.color+';">📁 '+escHtml(pr.name)+'</span>'; }
-  if (p.frog) chips += '<span class="qc-chip">🐸 Frosch</span>';
   prev.innerHTML = '<div class="qc-prev-title">' + (p.title ? escHtml(p.title) : '<span style="color:var(--muted);">(kein Titel)</span>') + '</div>' + (chips ? '<div class="qc-chips">' + chips + '</div>' : '');
 }
 
@@ -4237,8 +3831,8 @@ function saveQuickTask() {
     energy:    null,
     project:   null,
     projectId: p.projectId,
-    frog:      p.frog,
-    dread:     p.frog ? 3 : null,
+    frog:      false,
+    dread:     null,
     recurring: 'none',
     recurDays: null,
     waiting:   false,
@@ -4247,7 +3841,6 @@ function saveQuickTask() {
 
   tasks.push(task);
   save(tasks);
-  if (task.frog && typeof syncFrogToTracker === 'function') syncFrogToTracker(task);
 
   // Kurze Bestätigung, dann leeren für nächste Eingabe
   const inp = document.getElementById('quick-input');
@@ -4294,22 +3887,7 @@ function logUnplanned() {
   fireConfetti();
   const n = doneTodayCount(), strk = calcStreak();
   showToast('⚡ Sichtbar gemacht – Nr. ' + n + ' heute!' + (strk > 1 ? ' 🔥' + strk : ''));
-  // Prokrastinations-Bewusstheit im Moment: nur fragen, wenn der Frosch noch wartet
-  const entryId = logEntries[logEntries.length - 1].id;
-  if (paFrogOpen()) {
-    const prev = document.getElementById('quick-preview');
-    const inp = document.getElementById('quick-input');
-    if (inp) { inp.value = ''; }
-    if (prev) {
-      prev.innerHTML = `<div class="pa-ask">Kurz ehrlich: War das Ausweichen vorm 🐸?
-        <div class="pa-btns">
-          <button class="qe-btn" onclick="paAnswer('${entryId}',true,event)">Ja 🙈</button>
-          <button class="qe-btn" onclick="paAnswer('${entryId}',false,event)">Nein, war nötig</button>
-        </div></div>`;
-    }
-  } else {
-    qcConfirmInput();
-  }
+  qcConfirmInput();
   render();
 }
 
@@ -4319,14 +3897,13 @@ const QUICK_MODE_META = {
   capture: { label: '⚡ Schnellerfassung → Eingang' },
   done:    { label: '⚡ Schnellerfassung → ✅ Protokoll (schon erledigt)' },
   started: { label: '⚡ Schnellerfassung → ⏯ Heute (offene Schleife)' },
-  avoid:   { label: '⚡ Schnellerfassung → 🙈 Heute (bewusstes Ausweichen)' },
 };
 
 function setQuickMode(mode, ev) {
   if (ev) ev.stopPropagation();
   quickMode = QUICK_MODE_META[mode] ? mode : 'capture';
-  ['capture', 'done', 'started', 'avoid'].forEach(m => {
-    const ids = { capture: 'quick-capture-btn', done: 'quick-done-btn', started: 'quick-started-btn', avoid: 'pa-avoid-btn' };
+  ['capture', 'done', 'started'].forEach(m => {
+    const ids = { capture: 'quick-capture-btn', done: 'quick-done-btn', started: 'quick-started-btn' };
     const b = document.getElementById(ids[m]);
     if (b) b.classList.toggle('sel', m === quickMode);
   });
@@ -4341,93 +3918,15 @@ function quickSubmit() {
   setQuickMode('capture'); // Standard nach jedem Speichern
   if (mode === 'done') return logUnplanned();
   if (mode === 'started') return saveStartedTask();
-  if (mode === 'avoid') return saveAvoidanceTask();
   return saveQuickTask();
 }
 
-function paFrogOpen() {
-  return tasks.some(t => t.frog && !t.waiting);
-}
 
-// Dringendster Frosch: überfällig vor fällig vor Rest, dann höchster Dread
-function paTopFrog() {
-  const frogs = tasks.filter(t => t.frog && !t.waiting);
-  if (!frogs.length) return null;
-  return frogs.sort((a, b) => {
-    const da = diffDays(a.due), db = diffDays(b.due);
-    const ra = da === null ? 9999 : da, rb = db === null ? 9999 : db;
-    if (ra !== rb) return ra - rb;
-    return (b.dread || 0) - (a.dread || 0);
-  })[0];
-}
 
-// "Die Weiche": Frosch-Alternative sichtbar, BEVOR die Ausweich-Aufgabe getippt ist
-function paRenderStrip() {
-  const strip = document.getElementById('pa-strip');
-  const avoidBtn = document.getElementById('pa-avoid-btn');
-  const frog = paTopFrog();
-  if (avoidBtn) avoidBtn.style.display = frog ? '' : 'none';
-  if (!strip) return;
-  if (!frog) { strip.innerHTML = ''; return; }
-  const nextStep = stList(frog).find(s => !s.done);
-  const stepLine = nextStep
-    ? `Kleinster Schritt: „${escHtml(nextStep.title)}“`
-    : 'Noch keine Schritte – 🧩 Zerlegen hilft beim Start';
-  strip.innerHTML = `<div class="pa-strip-inner">
-    <div class="pa-strip-text">🐸 <b>${escHtml(frog.title)}</b> wartet<br><span class="pa-strip-step">${stepLine}</span></div>
-    <button class="qe-btn pa-five" onclick="paFiveMin('${frog.id}',event)">⏱ Nur 5 Min</button>
-  </div>`;
-}
 
-// Mini-Commitment: 5-Minuten-Timer auf den Frosch – kleiner als jede Ausrede
-function paFiveMin(frogId, ev) {
-  if (ev) ev.stopPropagation();
-  closeQuick();
-  ttStart(frogId, null, 5);
-}
 
-// Bewusstes Ausweichen: ehrlich markiert, mit Deal statt Urteil
-function saveAvoidanceTask() {
-  const raw = qcReadAndReset('⚠️ Erst kurz tippen, was du stattdessen machst');
-  if (!raw) return;
-  const p = parseQuickInput(raw);
-  tasks.push({
-    id: 'T' + Date.now(), title: p.title || raw, note: null,
-    horizon: 'today', due: p.due, due_time: p.due_time,
-    impact: p.impact != null ? p.impact : quickImpact, eisen: null,
-    context: p.context, effort: null, energy: null, projectId: p.projectId,
-    frog: false, dread: null, recurring: 'none', recurDays: null,
-    waiting: false, avoidance: true, created: todayStr(),
-  });
-  save(tasks);
-  qcConfirmInput();
-  render();
-  showToast('🙈 Ehrlich notiert – Deal: danach ein Frosch-Schritt?');
-}
 
-function paToggleAvoidance(id, ev) {
-  if (ev) ev.stopPropagation();
-  const t = tasks.find(x => x.id === id);
-  if (!t) return;
-  t.avoidance = !t.avoidance;
-  save(tasks);
-  render();
-  showToast(t.avoidance ? '🙈 Als Ausweichen markiert' : '✓ Markierung entfernt');
-}
 
-function paAnswer(entryId, avoided, ev) {
-  if (ev) ev.stopPropagation();
-  const e = logEntries.find(x => x.id === entryId);
-  if (e) { e.avoidedFrog = avoided; saveLog(logEntries); }
-  if (!(avoided && paCheckChain())) {
-    showToast(avoided
-      ? '🫶 Ehrlich erkannt – das ist schon der halbe Sieg'
-      : '✓ Alles gut – manches muss einfach sein');
-  }
-  const prev = document.getElementById('quick-preview');
-  if (prev) prev.innerHTML = '';
-  qcConfirmInput();
-}
 
 // "⏯ Angefangen": offene Schleife als Aufgabe mit Started-Markierung →
 // landet ganz oben in Heute, damit nichts unbemerkt offen bleibt.
@@ -4440,7 +3939,7 @@ function saveStartedTask() {
     horizon: 'today', due: p.due, due_time: p.due_time,
     impact: p.impact != null ? p.impact : quickImpact, eisen: null,
     context: p.context, effort: null, energy: null, projectId: p.projectId,
-    frog: p.frog, dread: p.frog ? 3 : null, recurring: 'none', recurDays: null,
+    frog: false, dread: null, recurring: 'none', recurDays: null,
     waiting: false, started: true, startedAt: new Date().toISOString(), created: todayStr(),
   });
   save(tasks);
@@ -4612,7 +4111,6 @@ function applyFilters(tasks) {
     if (activeFilters.context.length > 0 && !activeFilters.context.includes(t.context||''))              return false;
     if (activeFilters.effort.length > 0  && !activeFilters.effort.includes(t.effort||''))                return false;
     if (activeFilters.energy.length > 0  && !activeFilters.energy.includes(t.energy||''))                return false;
-    if (activeFilters.type.includes('frog')      && !t.frog)                                             return false;
     if (activeFilters.type.includes('recurring') && (!t.recurring || t.recurring === 'none'))            return false;
     if (activeFilters.type.includes('due')       && !t.due)                                              return false;
     if (filterProjectId && t.projectId !== filterProjectId)                                              return false;
@@ -4753,32 +4251,6 @@ async function manualSync() {
   }
 }
 
-// ── FROG FIELDS ──
-let fDread = 3;
-
-function initFrogField(isFrog, dread) {
-  const cb = document.getElementById('f-frog');
-  if (cb) cb.checked = isFrog;
-  fDread = dread || 3;
-  const row = document.getElementById('frog-dread-row');
-  if (row) row.style.display = isFrog ? 'flex' : 'none';
-  setDread(fDread);
-}
-
-document.getElementById('f-frog')?.addEventListener('change', e => {
-  const row = document.getElementById('frog-dread-row');
-  if (row) row.style.display = e.target.checked ? 'flex' : 'none';
-});
-
-function setDread(val) {
-  fDread = val;
-  document.querySelectorAll('#dread-picker .dread-btn').forEach(b => {
-    b.classList.toggle('lit', parseInt(b.dataset.val) <= val);
-  });
-}
-
-function syncFrogToTracker() {}
-function removeFrogFromTracker() {}
 
 
 // ── INLINE PROJECT CREATION ──
@@ -4823,41 +4295,11 @@ function hideToast() {
   clearTimeout(toastTimer);
 }
 
-// ── AUSWEICH-KETTE: 3 ehrliche 🙈 in Folge → sanfte Wahl statt Spirale ──
-function paCheckChain() {
-  const frog = paTopFrog();
-  if (!frog) return false;
-  try {
-    const seen = JSON.parse(localStorage.getItem('iab_chain_v1') || '{}');
-    if (seen.date === todayStr()) return false;
-  } catch (e) {}
-  const todays = logEntries
-    .filter(e => e.completedAt && localDateStr(new Date(e.completedAt)) === todayStr())
-    .sort((a, b) => (a.completedAt || '').localeCompare(b.completedAt || ''));
-  const last3 = todays.slice(-3);
-  if (last3.length < 3 || !last3.every(e => e.avoidedFrog === true)) return false;
-  localStorage.setItem('iab_chain_v1', JSON.stringify({ date: todayStr() }));
-  showActionToast(
-    `3× ausgewichen in Folge – alles okay, dein Kopf schützt dich. Such dir aus:
-     <div class="toast-btns">
-       <button class="qe-btn" onclick="hideToast();paFiveMin('${frog.id}')">⏱ 5 Min Frosch</button>
-       <button class="qe-btn" onclick="paFrogTomorrow('${frog.id}')">📅 Offiziell auf morgen</button>
-     </div>`, 14000);
-  return true;
-}
 
-// Druck rausnehmen: Frosch bewusst auf morgen legen ist eine Entscheidung, kein Versagen
-function paFrogTomorrow(frogId, ev) {
-  if (ev) ev.stopPropagation();
-  const t = tasks.find(x => x.id === frogId);
-  if (t) { t.due = qcDateStr(1); save(tasks); render(); }
-  hideToast();
-  showToast('📅 Druck raus – der Frosch steht jetzt offiziell morgen');
-}
 
 // ── KEYBOARD ──
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeModal(); closeReviewModal(); closeProjectModal(); closeWaitModal(); closeQuick(); closeSearch(); }
+  if (e.key === 'Escape') { closeModal(); closeProjectModal(); closeWaitModal(); closeQuick(); closeSearch(); }
   if (e.target.matches('input,textarea,select') || e.target.isContentEditable) return;
   if (document.activeElement && document.activeElement !== document.body && document.activeElement !== document.documentElement) return;
   if (document.querySelector('.modal-overlay.open, .search-overlay.open, .quick-overlay.open')) return;
@@ -4906,7 +4348,6 @@ function appendLog({ task, type }) {
     frog:        task.frog || false,
     effort:      task.effort || null,
     timeSpent:   task.timeSpent || null,
-    avoidedFrog: task.avoidance === true ? true : undefined,
     type,
     completedAt: new Date().toISOString(),
   };
@@ -4919,140 +4360,8 @@ function appendLog({ task, type }) {
 }
 
 // ── LOG TAB ──
-let logFilter = { period: '30', projectId: '', horizon: '', frog: '' };
+let logFilter = { period: '30', projectId: '', horizon: '', type: '' };
 
-/* ──────────── KALENDER ──────────── */
-let calState = { year: new Date().getFullYear(), month: new Date().getMonth(), selectedDate: null };
-
-function calNextRecurDate(task) {
-  const done = loadDone();
-  const lastDone = done[task.id];
-  let intervalDays = 1;
-  if (task.recurring === 'daily')   intervalDays = 1;
-  else if (task.recurring === 'weekly')  intervalDays = 7;
-  else if (task.recurring === 'monthly') intervalDays = 30;
-  else if (task.recurring === 'custom')  intervalDays = task.recurDays || 7;
-  if (!lastDone) {
-    const today = new Date(); today.setHours(0,0,0,0);
-    return today;
-  }
-  const last = new Date(lastDone + 'T00:00:00');
-  return new Date(last.getTime() + intervalDays * 86400000);
-}
-
-function calDayKey(d) {
-  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-}
-
-function calBuildEventMap(year, month) {
-  // Show 6 weeks around this month
-  const first = new Date(year, month, 1);
-  const startDow = first.getDay() === 0 ? 6 : first.getDay() - 1; // Mo=0
-  const gridStart = new Date(first); gridStart.setDate(1 - startDow);
-  const gridEnd = new Date(gridStart); gridEnd.setDate(gridStart.getDate() + 41);
-
-  const map = {}; // key: YYYY-MM-DD → [{title,type,proj}]
-  const addEvent = (dateObj, item) => {
-    const k = calDayKey(dateObj);
-    if (!map[k]) map[k] = [];
-    map[k].push(item);
-  };
-
-  // One-shot tasks with due date
-  tasks.forEach(t => {
-    if (!t.due || (t.recurring && t.recurring !== 'none')) return;
-    const d = new Date(t.due + 'T00:00:00');
-    if (d < gridStart || d > gridEnd) return;
-    const proj = projects.find(p => p.id === t.projectId);
-    const today = new Date(); today.setHours(0,0,0,0);
-    addEvent(d, { title: t.title, type: d < today ? 'overdue' : 'task', proj, frog: t.frog });
-  });
-
-  // Recurring tasks: next due date within grid
-  tasks.forEach(t => {
-    if (!t.recurring || t.recurring === 'none') return;
-    const next = calNextRecurDate(t);
-    next.setHours(0,0,0,0);
-    if (next < gridStart || next > gridEnd) return;
-    const proj = projects.find(p => p.id === t.projectId);
-    addEvent(next, { title: t.title, type: 'recurring', proj, recurLabel: recurLabel(t) });
-  });
-
-  return map;
-}
-
-// ── AGENDA-ANSICHT: chronologische 14-Tage-Liste statt Monatsraster ──
-// Begründung: Monatsraster ist mobil unlesbar (Punkte statt Inhalt); ADHS-gerecht
-// ist eine scrollbare Zeitachse mit konkreten Aufgaben (Referenz: Tiimo, Sunsama).
-function agendaRecurOnDay(task, day) {
-  const next = calNextRecurDate(task); next.setHours(0,0,0,0);
-  const d0 = new Date(day); d0.setHours(0,0,0,0);
-  if (d0 < next) return false;
-  let iv = 1;
-  if (task.recurring === 'weekly') iv = 7;
-  else if (task.recurring === 'monthly') iv = 30;
-  else if (task.recurring === 'custom') iv = task.recurDays || 7;
-  const diff = Math.round((d0 - next) / 86400000);
-  return diff % iv === 0;
-}
-
-function agendaBuildDays(numDays) {
-  const days = [];
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  for (let i = 0; i < numDays; i++) {
-    const d = new Date(today); d.setDate(today.getDate() + i);
-    const key = calDayKey(d);
-    const items = [];
-    tasks.forEach(t => {
-      if (t.waiting) return;
-      if (!t.recurring || t.recurring === 'none') {
-        if (t.due === key) items.push({ id: t.id, title: t.title, time: t.due_time || null, type: 'task', frog: t.frog, projId: t.projectId });
-      } else if (agendaRecurOnDay(t, d)) {
-        items.push({ id: t.id, title: t.title, time: t.due_time || null, type: 'recurring', projId: t.projectId });
-      }
-    });
-    items.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
-    days.push({ date: d, key, items });
-  }
-  return days;
-}
-
-function agRow(it) {
-  const proj = it.projId ? projects.find(p => p.id === it.projId) : null;
-  const dot = proj ? `<span class="ag-dot" style="background:${proj.color}"></span>` : '';
-  const time = it.time ? `<span class="ag-time">${it.time}</span>` : `<span class="ag-time ag-time-empty">–</span>`;
-  const icon = it.type === 'recurring' ? '↻ ' : it.type === 'overdue' ? '' : it.frog ? '🐸 ' : '';
-  const extra = it.dueLabel ? ` <span class="ag-due-label">seit ${it.dueLabel}</span>` : '';
-  return `<div class="ag-row${it.type === 'overdue' ? ' ag-row-overdue' : ''}" onclick="goToTask('${it.id}')">${time}${dot}<span class="ag-title">${icon}${escHtml(it.title)}</span>${extra}</div>`;
-}
-
-function renderCalendarTab() {
-  const list = document.getElementById('task-list');
-  document.getElementById('stats-bar').style.display = 'none';
-  const days = agendaBuildDays(14);
-  const overdue = tasks
-    .filter(t => !t.waiting && (!t.recurring || t.recurring === 'none') && diffDays(t.due) !== null && diffDays(t.due) < 0)
-    .sort((a, b) => (a.due || '').localeCompare(b.due || ''));
-
-  let html = '';
-  if (overdue.length) {
-    html += `<div class="ag-day-head ag-overdue">🔴 Überfällig<span class="ag-count">${overdue.length}</span></div>`;
-    overdue.forEach(t => {
-      html += agRow({ id: t.id, title: t.title, time: null, type: 'overdue', frog: t.frog, projId: t.projectId, dueLabel: (t.due || '').split('-').reverse().join('.') });
-    });
-  }
-  days.forEach((day, i) => {
-    if (!day.items.length && i > 1) return; // leere Tage ausblenden – Heute & Morgen immer zeigen
-    const lbl = i === 0 ? 'Heute' : i === 1 ? 'Morgen'
-      : day.date.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-    const datum = i < 2 ? ' · ' + day.date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) : '';
-    html += `<div class="ag-day-head${i === 0 ? ' ag-today' : ''}">${lbl}${datum}<span class="ag-count">${day.items.length || 'frei'}</span></div>`;
-    if (!day.items.length) { html += `<div class="ag-empty">Nichts geplant – Luft für Spontanes ✨</div>`; return; }
-    day.items.forEach(it => { html += agRow(it); });
-  });
-  list.innerHTML = `<div class="ag-wrap"><div class="ag-head">📅 Nächste 14 Tage</div>${html}</div>`;
-}
-/* ──────────── END KALENDER ──────────── */
 
 
 /* ──────────── DEEP WORK ──────────── */
@@ -5123,7 +4432,7 @@ function dwReset() {
 }
 function dwCommit() {
   if (dwState.elapsed < 5) { dwReset(); return; }
-  const taskLines = dwState.sessionTasks.map(t => (t.frog ? '🐸 ' : '✓ ') + t.title);
+  const taskLines = dwState.sessionTasks.map(t => '✓ ' + t.title);
   const autoText = taskLines.length > 0 ? taskLines.join('\n') : '';
   const manualText = dwState.achievement.trim();
   const combined = [autoText, manualText].filter(Boolean).join('\n') || '(kein Eintrag)';
@@ -5219,7 +4528,7 @@ function renderDeepWorkTab() {
       ${dwState.showSave ? `<div class="dw-save-box">
         <div class="dw-save-label">Session: ${dwFmt(el)} · Zusammenfassung</div>
         ${dwState.sessionTasks.length > 0 ? `<div style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-size:0.78rem;line-height:1.7;color:var(--text);">
-          ${dwState.sessionTasks.map(t=>`<div>${t.frog?'🐸':'✓'} ${escHtml(t.title)}</div>`).join('')}
+          ${dwState.sessionTasks.map(t=>`<div>✓ ${escHtml(t.title)}</div>`).join('')}
         </div>` : '<div style="font-size:0.75rem;color:var(--muted);">Keine Aufgaben während der Session abgehakt.</div>'}
         <div class="dw-save-label" style="margin-top:4px;">Eigene Notiz (optional)</div>
         <textarea class="dw-save-textarea" rows="2"
@@ -5332,10 +4641,9 @@ function renderLogTab() {
       <option value="today">Heute</option><option value="week">Woche</option>
       <option value="month">Monat</option><option value="later">Irgendwann</option>
     </select>
-    <select class="log-filter-select" onchange="logFilter.frog=this.value;renderLogTab()">
+    <select class="log-filter-select" onchange="logFilter.type=this.value;renderLogTab()">
       <option value="">Alle Typen</option>
-      <option value="frog"${logFilter.frog==='frog'?' selected':''}>🐸 Frösche</option>
-      <option value="recurring"${logFilter.frog==='recurring'?' selected':''}>↻ Wiederkehrend</option>
+      <option value="recurring"${logFilter.type==='recurring'?' selected':''}>↻ Wiederkehrend</option>
     </select>
   </div>`;
 
@@ -5346,8 +4654,7 @@ function renderLogTab() {
   }
   if (logFilter.projectId) filtered = filtered.filter(e => e.projectId === logFilter.projectId);
   if (logFilter.horizon)   filtered = filtered.filter(e => e.horizon === logFilter.horizon);
-  if (logFilter.frog === 'frog')      filtered = filtered.filter(e => e.frog);
-  if (logFilter.frog === 'recurring') filtered = filtered.filter(e => e.type === 'recurring');
+  if (logFilter.type === 'recurring') filtered = filtered.filter(e => e.type === 'recurring');
 
   if (filtered.length === 0) {
     list.innerHTML = filterBar + `<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Keine erledigten Aufgaben im gewählten Zeitraum.</div></div>`;
@@ -5355,11 +4662,9 @@ function renderLogTab() {
   }
 
   const total = filtered.length;
-  const frogs = filtered.filter(e => e.frog).length;
   const recur = filtered.filter(e => e.type === 'recurring').length;
   const statsHtml = `<div class="log-stats-row">
     <div class="stat-box"><div class="stat-num">${total}</div><div class="stat-lbl">Erledigt</div></div>
-    <div class="stat-box"><div class="stat-num">${frogs}</div><div class="stat-lbl">🐸 Frösche</div></div>
     <div class="stat-box"><div class="stat-num">${recur}</div><div class="stat-lbl">↻ Wiederkehrend</div></div>
     <div class="stat-box"><div class="stat-num" style="color:var(--warn);">${filtered.filter(e => e.type === 'unplanned').length}</div><div class="stat-lbl">⚡ Ungeplant</div></div>
   </div>
@@ -5385,34 +4690,7 @@ function renderLogTab() {
     const verdict = pct > 30 ? 'ADHS-typisch – plane bewusst Puffer ein.' : pct < -20 ? 'Du überschätzt eher – trau dich an Größeres.' : 'Gute Kalibrierung – weiter so!';
     insightHtml = `<div class="tt-insight">⏱ <b>Realitäts-Check:</b> Du brauchst im Schnitt <b>${pct >= 0 ? pct + '&nbsp;% länger' : Math.abs(pct) + '&nbsp;% kürzer'}</b> als geschätzt (${measured.length} gemessene Aufgaben). ${verdict}</div>`;
   }
-  // Prokrastinations-Muster: Erkenntnis statt Anklage
-  let paHtml = '';
-  const refl = paReflectList();
-  if (refl.length >= 3) {
-    const counts = {};
-    refl.forEach(x => counts[x.reason] = (counts[x.reason] || 0) + 1);
-    const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
-    const unpl = filtered.filter(e => e.type === 'unplanned');
-    const avoided = unpl.filter(e => e.avoidedFrog === true).length;
-    const honest = unpl.filter(e => e.avoidedFrog !== undefined && e.avoidedFrog !== null).length;
-    // Ausweich-Uhrzeit: häufigstes 2-Stunden-Fenster der letzten 14 Tage
-    let timePattern = '';
-    const avTimes = logEntries.filter(e => e.avoidedFrog === true && e.completedAt
-      && (Date.now() - new Date(e.completedAt).getTime()) < 14 * 86400000);
-    if (avTimes.length >= 3) {
-      const buckets = {};
-      avTimes.forEach(e => {
-        const h = new Date(e.completedAt).getHours();
-        const b = h - (h % 2);
-        buckets[b] = (buckets[b] || 0) + 1;
-      });
-      const tb = Object.entries(buckets).sort((a, b) => b[1] - a[1])[0];
-      const bh = parseInt(tb[0], 10);
-      timePattern = ` ⏰ Deine Ausweich-Zeit: meist <b>${bh}–${bh + 2} Uhr</b> – plane den ersten Frosch-Schritt bewusst davor.`;
-    }
-    paHtml = `<div class="tt-insight" style="border-left-color:var(--warn);">🛡 <b>Dein Muster:</b> Häufigster Schutz vorm Wichtigsten: <b>${top[0]}</b> (${top[1]}× von ${refl.length}).${honest ? ` Von ${honest} ehrlich eingeordneten ⚡-Einträgen waren ${avoided} Ausweichen.` : ''} ${top[0] === 'Zu groß' || top[0] === 'Unklarer Start' ? 'Dein Gegenmittel ist eingebaut: 🧩 Zerlegen.' : top[0] === 'Unterbrechungen' ? 'Probier den 🧘 Zen-Modus + ⏱ Timer.' : ''}${timePattern}</div>`;
-  }
-  let html2 = filterBar + statsHtml + insightHtml + paHtml;
+  let html2 = filterBar + statsHtml + insightHtml;
 
   Object.entries(byDay).forEach(([day, entries]) => {
     const d = new Date(day + 'T12:00:00');
@@ -5422,7 +4700,7 @@ function renderLogTab() {
       const t = new Date(e.completedAt);
       const timeStr = t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
       const proj = e.projectId ? projects.find(p => p.id === e.projectId) : null;
-      const icon = e.type === 'released' ? '✂️' : e.type === 'unplanned' ? '⚡' : e.frog ? '🐸' : e.type === 'recurring' ? '↻' : '✓';
+      const icon = e.type === 'released' ? '✂️' : e.type === 'unplanned' ? '⚡' : e.type === 'recurring' ? '↻' : '✓';
       let metaTags = '';
       if (e.horizon) metaTags += `<span class="tag tag-horizon-${e.horizon}" style="font-size:0.62rem;padding:1px 6px;">${horizonLabels[e.horizon]||''}</span>`;
       if (e.impact)  metaTags += `<span class="tag tag-impact-${parseInt(e.impact)||3}" style="font-size:0.62rem;padding:1px 5px;">${IMPACT_STARS[parseInt(e.impact)]||''}</span>`;
@@ -5531,23 +4809,6 @@ function renderImpactTab() {
   list.innerHTML = html2;
 }
 
-// ── FROGS TAB ──
-const DREAD_LABELS = ['','😊 Kein Problem','🙂 Niedrig','😐 Mittel','😟 Hoch','😰 Sehr hoch'];
-const DREAD_COLORS = {5:'var(--danger)',4:'var(--warn)',3:'var(--accent)',2:'var(--accent2)',1:'var(--muted)'};
-
-function renderFrogsTab() {
-  const list = document.getElementById('task-list');
-  document.getElementById('stats-bar').style.display = 'none';
-  const frogs = tasks.filter(t=>t.frog===true&&!t.waiting).sort((a,b)=>(b.dread||3)-(a.dread||3)||(parseInt(b.impact)||3)-(parseInt(a.impact)||3));
-  if (!frogs.length) { list.innerHTML=`<div class="empty"><div class="empty-icon">🐸</div><div class="empty-text">Keine Frösche definiert.</div></div>`; return; }
-  let html2=`<div class="frog-banner"><div style="font-size:2rem;">🐸</div><div><div style="font-family:'IBM Plex Sans',sans-serif;font-size:1rem;font-weight:700;color:var(--accent2);">${frogs.length} Frosch${frogs.length>1?'…e':''} definiert</div><div class="frog-sync-note">✓ Geräteübergreifend via Supabase synchronisiert</div></div></div>`;
-  const groups=[{label:'😰 Sehr hoch',dread:5,tasks:frogs.filter(t=>(t.dread||3)===5)},{label:'😟 Hoch',dread:4,tasks:frogs.filter(t=>(t.dread||3)===4)},{label:'😐 Mittel',dread:3,tasks:frogs.filter(t=>(t.dread||3)===3)},{label:'🙂 Niedrig',dread:2,tasks:frogs.filter(t=>(t.dread||3)===2)},{label:'😊 Kein Problem',dread:1,tasks:frogs.filter(t=>(t.dread||3)===1)}].filter(g=>g.tasks.length);
-  groups.forEach(g=>{
-    html2+=`<div class="section-header"><span class="section-label" style="color:${DREAD_COLORS[g.dread]||'var(--muted)'};">${g.label}</span><div class="section-line" style="background:rgba(76,175,130,0.15);"></div></div>`;
-    g.tasks.forEach(t=>{html2+=taskCard(t);});
-  });
-  list.innerHTML=html2;
-}
 
 
 // ── SEARCH ──
@@ -5601,7 +4862,6 @@ function onSearchInput(query) {
     const horizonLabels = {today:'Heute',week:'Woche',month:'Monat',later:'Irgendwann',maybe:'Vielleicht',null:'Eingang'};
     let meta = '';
     if (t.waiting) meta += `<span class="tag" style="font-size:0.65rem;color:var(--warn);border-color:var(--warn);">⏳ Warten</span>`;
-    if (t.frog)    meta += `<span class="tag tag-frog" style="font-size:0.65rem;">🐸 Frosch</span>`;
     if (t.horizon) meta += `<span class="tag tag-horizon-${t.horizon}" style="font-size:0.65rem;">${horizonLabels[t.horizon]||''}</span>`;
     if (proj)      meta += `<span class="tag" style="font-size:0.65rem;border-color:${proj.color};color:${proj.color};">📁 ${escHtml(proj.name)}</span>`;
     if (due)       meta += `<span class="due-tag ${due.cls}" style="font-size:0.65rem;">📅 ${due.label}</span>`;
@@ -5861,7 +5121,6 @@ function authSignOut() {
   <div class="filter-section">
     <div class="filter-section-label">Typ</div>
     <div class="filter-pills" id="fp-type">
-      <span class="filter-pill" data-val="frog"      onclick="toggleFilter('type','frog')">🐸 Frosch</span>
       <span class="filter-pill" data-val="recurring" onclick="toggleFilter('type','recurring')">↻ Wiederkehrend</span>
       <span class="filter-pill" data-val="due"       onclick="toggleFilter('type','due')">📅 Hat Datum</span>
     </div>
@@ -5909,7 +5168,6 @@ function authSignOut() {
 
 <div class="quick-overlay" id="quick-overlay" onclick="handleQuickOverlayClick(event)">
   <div class="quick-box" onclick="event.stopPropagation()">
-    <div id="pa-strip"></div>
     <div class="quick-label" id="quick-mode-label">⚡ Schnellerfassung → Eingang</div>
     <input
       type="text"
@@ -5936,12 +5194,11 @@ function authSignOut() {
       <button class="quick-alt-btn sel" id="quick-capture-btn" onclick="setQuickMode('capture',event)" title="Als offene Aufgabe in den Eingang">📥 Nur erfassen</button>
       <button class="quick-alt-btn" id="quick-done-btn" onclick="setQuickMode('done',event)" title="War nicht geplant, ist aber erledigt – sichtbar machen">⚡ Schon erledigt</button>
       <button class="quick-alt-btn" id="quick-started-btn" onclick="setQuickMode('started',event)" title="Angefangen, aber noch offen – als offene Schleife notieren">⏯ Angefangen</button>
-      <button class="quick-alt-btn" id="pa-avoid-btn" onclick="setQuickMode('avoid',event)" style="display:none;" title="Ehrlich: Das hier mache ich statt des Frosches">🙈 Ausweichen</button>
     </div>
     <button class="quick-save-btn" id="quick-save-btn" onclick="quickSubmit()">✓ Speichern</button>
     <div class="quick-hint">
       <span><kbd>Enter</kbd> speichern &nbsp;·&nbsp; <kbd>Esc</kbd> schließen</span>
-      <span>@kontext · +projekt · ★★★ · !3 · morgen · 14 uhr · 🐸</span>
+      <span>@kontext · +projekt · ★★★ · !3 · morgen · 14 uhr</span>
     </div>
   </div>
 </div>

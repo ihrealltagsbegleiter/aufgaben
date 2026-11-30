@@ -164,6 +164,45 @@ async def main(port):
             await reload(A)
             check(await A.evaluate("!tasks.some(t=>t.id==='T8')") and db.t["tasks"]["T8"]["data"].get("deleted") is True, "Ohne Rückgängig bleibt die Aufgabe erledigt")
 
+        # ── 10b) Regelmäßige Aufgabe mit Datum: Abhaken schiebt das Datum weiter ──
+        if await A.evaluate("typeof nextRecurDue === 'function'"):
+            cases = await A.evaluate("""(() => {
+              const off = n => { const d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+n); return localDateStr(d); };
+              const f = (rec, due, days) => nextRecurDue({ recurring: rec, due, recurDays: days });
+              return {
+                daily_today: [f('daily', off(0)), off(1)],
+                daily_overdue: [f('daily', off(-5)), off(1)],
+                weekly_today: [f('weekly', off(0)), off(7)],
+                weekly_early: [f('weekly', off(3)), off(10)],
+                weekly_overdue: [f('weekly', off(-10)), off(4)],
+                custom_14: [f('custom', off(0), 14), off(14)],
+                custom_default: [f('custom', off(0), null), off(7)],
+                monthly_31: [f('monthly', '2099-01-31'), '2099-02-28'],
+                monthly_31_leap: [f('monthly', '2096-01-31'), '2096-02-29'],
+                monthly_15: [f('monthly', '2099-03-15'), '2099-04-15'],
+                monthly_dec: [f('monthly', '2099-12-31'), '2100-01-31'],
+                no_due: [f('weekly', null), null],
+              };
+            })()""")
+            bad = {k: v for k, v in cases.items() if v[0] != v[1]}
+            check(not bad, f"Nächster Termin korrekt berechnet (12 Fälle: täglich/wöchentlich/alle X Tage/monatlich, überfällig, vorzeitig, Monatsende, Schaltjahr){' – falsch: ' + str(bad) if bad else ''}")
+            due0 = await A.evaluate("(() => { const d = new Date(); d.setHours(12,0,0,0); return localDateStr(d); })()")
+            exp = await A.evaluate("(() => { const d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+7); return localDateStr(d); })()")
+            db.put("tasks", T("TRD", "Wöchentlich mit Datum", recurring="weekly", due=due0, due_time="09:00"))
+            await reload(A); await A.evaluate("switchTab('today')"); await A.wait_for_timeout(150)
+            await A.evaluate(f"checkTask('TRD', {E})"); await A.wait_for_timeout(1600)
+            tr = await A.evaluate("tasks.find(t=>t.id==='TRD')")
+            msg = await A.evaluate("document.getElementById('toast').textContent")
+            check(tr["due"] == exp and tr["due_time"] == "09:00" and exp.split("-")[2] in msg, f"Abhaken schiebt Datum weiter ({due0} → {tr['due']}), Uhrzeit bleibt, Meldung nennt Termin")
+            check(db.t["tasks"]["TRD"]["data"]["due"] == exp, "Neues Datum wird synchronisiert")
+            await A.click("#undo-btn"); await A.wait_for_timeout(1600)
+            check(await A.evaluate("tasks.find(t=>t.id==='TRD').due") == due0 and db.t["tasks"]["TRD"]["data"]["due"] == due0, "Rückgängig setzt das Datum zurück (auch in der Cloud)")
+            await reload(A)
+            check(await A.evaluate("tasks.find(t=>t.id==='TRD').due") == due0, "… bleibt nach Neustart zurückgesetzt")
+            db.put("tasks", T("TRN", "Täglich ohne Datum", recurring="daily")); await reload(A)
+            await A.evaluate(f"checkTask('TRN', {E})"); await A.wait_for_timeout(600)
+            check(await A.evaluate("tasks.find(t=>t.id==='TRN').due") is None, "Regelmäßige Aufgabe ohne Datum bekommt kein Datum")
+
         # ── 11) Suche findet Ideen ──
         db.put("projects", {"id": "P1", "name": "Marketing", "color": "#c8a96e", "status": "active"})
         db.put("ideas", {"id": "I1", "text": "Newsletter für Angehörige", "projectId": "P1", "created": "2026-11-28T10:00:00Z", "updatedAt": "2026-11-28T10:00:00Z"})

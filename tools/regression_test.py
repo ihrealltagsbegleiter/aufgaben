@@ -6,7 +6,7 @@ from playwright.async_api import async_playwright
 
 APP, NAME = sys.argv[1], sys.argv[2]
 FORBIDDEN = ["Frosch", "Frösche", "🐸", "Review", "Kalender", "Overwhelm", "Ausweichen", "🙈", "überfordert",
-             "Impact", "Aufwand", "Energie", "★", "≤15", "🔅", "Realitäts-Check", "Zerlegen", "🧩", "📞", "Telefonieren", "people pleasing", "@kontext"]
+             "Impact", "Aufwand", "Energie", "★", "≤15", "🔅", "Realitäts-Check", "Zerlegen", "🧩", "📞", "Telefonieren", "people pleasing", "@kontext", "in Wahrheit"]
 
 def t(id, title, **kw):
     d = {"id": id, "title": title, "horizon": "today", "impact": 3, "recurring": "none", "created": "2026-11-01"}
@@ -449,8 +449,21 @@ async def main(port):
         await pg.select_option(".log-filter-select >> nth=3", "recurring"); await pg.wait_for_timeout(200)
         hour = await pg.evaluate("new Date().getHours()")
         await pg.evaluate("localStorage.removeItem('iab_dayreport_seen_v1'); switchTab('today')"); await pg.wait_for_timeout(200)
-        dr = await pg.evaluate("document.querySelector('.day-report')?.textContent || ''")
-        check(hour < 18 or ("Dein Tag" in dr and "Frosch" not in dr), f"Tagesbericht ohne Frosch-Zeile (Std {hour})")
+        if await pg.evaluate("typeof dayReportHtml === 'undefined'"):
+            notes = await pg.evaluate("""(() => { const calls = []; const origShow = notifShow, origH = Date.prototype.getHours;
+                const origPref = notifPref; const pd = Object.getOwnPropertyDescriptor(Notification, 'permission');
+                notifShow = (t, b) => calls.push(t); Date.prototype.getHours = function () { return 20; };
+                notifPref = () => true; Object.defineProperty(Notification, 'permission', { get: () => 'granted', configurable: true });
+                localStorage.removeItem('iab_notif_sent_v1');
+                tasks.push({ id: 'TNOTIF', title: 'Erinnerungstest', horizon: 'today', due: todayStr(), due_time: '00:01', recurring: 'none' });
+                try { notifTick(); switchTab('today'); } finally { notifShow = origShow; Date.prototype.getHours = origH; notifPref = origPref; tasks = tasks.filter(t => t.id !== 'TNOTIF');
+                  if (pd) Object.defineProperty(Notification, 'permission', pd); else delete Notification.permission; }
+                return calls.concat(document.querySelector('.day-report') ? ['KARTE'] : []); })()""")
+            check(any("Erinnerungstest" in n for n in notes) and not any("Wahrheit" in n or n == "KARTE" for n in notes),
+                  f"Tagesbericht entfernt: keine Karte, keine 18-Uhr-Benachrichtigung; andere Erinnerungen laufen weiter ({notes})")
+        else:
+            dr = await pg.evaluate("document.querySelector('.day-report')?.textContent || ''")
+            check(hour < 18 or ("Dein Tag" in dr and "Frosch" not in dr), f"Tagesbericht ohne Frosch-Zeile (Std {hour})")
 
         # Sync
         await pg.evaluate("manualSync()"); await pg.wait_for_timeout(1500)

@@ -230,6 +230,108 @@ async def main(port):
         txt = await A.evaluate("document.getElementById('task-list').textContent")
         check(bar == "none" and "Nachhaken überfällig" in txt and await A.evaluate("!!document.querySelector('.wait-summary')"), f"Warteliste: Kacheln weg, Hinweiszeile da (Leiste: {bar})")
 
+        # ── 12b) Regelmäßige Aufgaben: Datum entscheidet über „fällig“ ──
+        off = lambda n: A.evaluate(f"(() => {{ const d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+({n})); return localDateStr(d); }})()")
+        d0, dm1, dp5, dp20, dm40 = await off(0), await off(-1), await off(5), await off(20), await off(-40)
+        for tid, kw in [("RM_FUT", dict(recurring="monthly", due=dp20)),                       # nie erledigt, Datum in 20 Tagen
+                        ("RM_OLD", dict(recurring="monthly", due=dp20)),                       # vor 40 Tagen erledigt, Datum in 20 Tagen
+                        ("RM_DUE", dict(recurring="monthly", due=d0)),                         # heute fällig
+                        ("RD_PAST", dict(recurring="daily", due=dm1)),                         # überfällig
+                        ("RD_DONE", dict(recurring="daily", due=dm1)),                         # heute schon erledigt (alte Version)
+                        ("RW_WEEK", dict(recurring="weekly", due=dp5)),                        # später fällig
+                        ("RM_NODUE", dict(recurring="monthly"))]:                              # ohne Datum, nie erledigt
+            db.put("tasks", T(tid, tid, **kw))
+        db.t["done_log"]["RM_OLD"] = {"id": "RM_OLD", "data": {"id": "RM_OLD", "date": dm40}}
+        db.t["done_log"]["RD_DONE"] = {"id": "RD_DONE", "data": {"id": "RD_DONE", "date": d0}}
+        await reload(A)
+        rec = await A.evaluate("getTabTasks('recurring').map(t=>t.id).filter(i=>i.startsWith('R')).sort()")
+        check(rec == ["RD_PAST", "RM_DUE", "RM_NODUE"], f"Regelmäßig zeigt nur tatsächlich fällige: {rec}")
+        tod = await A.evaluate("getTabTasks('today').map(t=>t.id).filter(i=>/^R[DMW]_/.test(i)).sort()")
+        check(tod == ["RD_PAST", "RM_DUE", "RM_NODUE"], f"Heute: gleiche Auswahl ({tod})")
+        wk = await A.evaluate("getTabTasks('week').map(t=>t.id).filter(i=>/^R[DMW]_/.test(i)).sort()")
+        eow_ok = await A.evaluate(f"(() => {{ const e = new Date(); const dw = e.getDay()===0?6:e.getDay()-1; e.setDate(e.getDate()+(6-dw)); return '{dp5}' <= localDateStr(e); }})()")
+        tmr_ok = await A.evaluate("new Date().getDay() !== 0")  # morgen liegt noch in dieser Woche
+        exp_wk = sorted((["RW_WEEK"] if eow_ok else []) + (["RD_DONE"] if tmr_ok else []))
+        check(wk == exp_wk, f"Woche: nur Aufgaben mit Datum bis Sonntag ({wk}, erwartet {exp_wk})")
+        await A.evaluate(f"switchTab('recurring'); checkTask('RM_DUE', {E})"); await A.wait_for_timeout(600)
+        check(await A.evaluate("!getTabTasks('recurring').some(t=>t.id==='RM_DUE')"), "Nach Abhaken verschwindet sie bis zum nächsten Termin")
+        for tid in ["RM_FUT", "RM_OLD", "RM_DUE", "RD_PAST", "RD_DONE", "RW_WEEK", "RM_NODUE"]:
+            db.t["tasks"].pop(tid, None); db.t["done_log"].pop(tid, None)
+        await reload(A)
+
+        # ── 13) Filter „Ohne Projekt“ / „Ohne Priorität“ ──
+        if await A.evaluate("typeof selEnter === 'function'"):
+            for tid, kw in [("F1", dict(projectId="P1", eisen=1)), ("F2", dict(projectId="P1")), ("F3", dict(eisen=2)), ("F4", {}), ("F5", dict(projectId="GELOESCHT"))]:
+                db.put("tasks", T(tid, "Filter " + tid, horizon="month", **kw))
+            await reload(A)
+            await A.evaluate("switchTab('planned'); setPlannedSub('month')"); await A.wait_for_timeout(200)
+            ids = lambda: A.evaluate("[...document.querySelectorAll('#task-list .task-card')].map(c=>c.id.replace('card-','')).filter(i=>i.startsWith('F')).sort()")
+            await A.evaluate("toggleProjectFilter('__none__')"); await A.wait_for_timeout(150)
+            check(await ids() == ["F3", "F4", "F5"], f"Filter „Ohne Projekt“ (inkl. gelöschtem Projekt): {await ids()}")
+            await A.evaluate("toggleFilter('eisen','0')"); await A.wait_for_timeout(150)
+            check(await ids() == ["F4", "F5"], f"Filter kombiniert „Ohne Projekt“ + „Ohne Priorität“: {await ids()}")
+            await A.evaluate("toggleProjectFilter('__none__')"); await A.wait_for_timeout(150)
+            check(await ids() == ["F2", "F4", "F5"], f"Filter „Ohne Priorität“ allein: {await ids()}")
+            await A.evaluate("clearAllFilters()"); await A.wait_for_timeout(150)
+
+            # ── 14) Mehrfachauswahl ──
+            await A.evaluate("switchTab('planned'); setPlannedSub('month')"); await A.wait_for_timeout(200)
+            check(await A.evaluate("!!document.querySelector('.sel-toolbar button')"), "Knopf „Mehrere auswählen“ über der Liste")
+            await A.evaluate("selEnter()"); await A.wait_for_timeout(150)
+            await A.click("#card-F3 .task-check"); await A.click("#card-F4 .task-title"); await A.click("#card-F5 .task-title-row")
+            await A.wait_for_timeout(150)
+            sel = await A.evaluate("[...selectedIds].sort()")
+            not_done = await A.evaluate("['F3','F4','F5'].every(i=>tasks.some(t=>t.id===i))")
+            not_exp = await A.evaluate("expandedIds.size === 0")
+            check(sel == ["F3", "F4", "F5"] and not_done and not_exp, f"Antippen markiert (kein Abhaken/Aufklappen/Bearbeiten): {sel}")
+            check("3" in await A.evaluate("document.querySelector('.sel-bar-head').textContent") and await A.evaluate("getComputedStyle(document.getElementById('fab')).display") == "none", "Leiste zeigt Anzahl, „+“-Knopf ausgeblendet")
+            db.posts.clear()
+            await A.select_option(".sel-bar-row select >> nth=1", "P1"); await A.wait_for_timeout(1300)
+            check(await A.evaluate("['F3','F4','F5'].every(i=>tasks.find(t=>t.id===i).projectId==='P1')"), "Projekt in einem Rutsch zugeordnet")
+            up = [ids_ for tbl, ids_ in db.posts if tbl == "tasks"]
+            check(up and sorted(up[-1]) == ["F3", "F4", "F5"] and all(db.t["tasks"][i]["data"]["projectId"] == "P1" for i in ["F3", "F4", "F5"]), "… nur die drei Aufgaben hochgeladen und synchronisiert")
+            await A.click("#undo-btn"); await A.wait_for_timeout(1300)
+            check(await A.evaluate("tasks.find(t=>t.id==='F3').projectId") is None and await A.evaluate("tasks.find(t=>t.id==='F5').projectId") == "GELOESCHT" and db.t["tasks"]["F4"]["data"]["projectId"] is None,
+                  "Rückgängig stellt die vorherigen Projekte wieder her")
+            await A.evaluate("selAll()"); await A.wait_for_timeout(100)
+            n_all = await A.evaluate("selectedIds.size")
+            await A.select_option(".sel-bar-row select >> nth=2", "2"); await A.wait_for_timeout(300)
+            check(await A.evaluate("tasks.filter(t=>t.horizon==='month').every(t=>t.eisen===2)") and n_all >= 5, f"„Alle“ + Priorität QII für {n_all} Aufgaben")
+            await A.evaluate("selectedIds.clear(); ['F1','F2'].forEach(i=>selectedIds.add(i)); selRenderBar()")
+            await A.select_option(".sel-bar-row select >> nth=0", "week"); await A.wait_for_timeout(300)
+            check(await A.evaluate("['F1','F2'].every(i=>tasks.find(t=>t.id===i).horizon==='week')") and await A.evaluate("!document.getElementById('card-F1')"), "Zeitraum verschieben (Karten verlassen die Liste)")
+            await A.evaluate("['F3','F4'].forEach(i=>selectedIds.add(i)); selRenderBar()")
+            await A.evaluate("selApply('due','2099-03-01')"); await A.wait_for_timeout(200)
+            check(await A.evaluate("['F3','F4'].every(i=>tasks.find(t=>t.id===i).due==='2099-03-01')"), "Datum für mehrere setzen")
+            await A.keyboard.press("Escape"); await A.wait_for_timeout(150)
+            check(await A.evaluate("!selectMode && !document.getElementById('sel-bar')"), "Esc beendet die Auswahl")
+            await A.evaluate("switchTab('today')"); await A.wait_for_timeout(100)
+            await A.evaluate(f"checkTask('T5', {E})"); await A.wait_for_timeout(700)
+            check(await A.evaluate("!tasks.some(t=>t.id==='T5')"), "Außerhalb des Auswahlmodus funktioniert Abhaken normal")
+            await A.click("#undo-btn"); await A.wait_for_timeout(1500)
+
+            # ── 15) Nachhaken-Schnellaktionen ──
+            db.put("tasks", T("W1", "Wartet auf Amt", horizon="week", waiting=True, waitingFor="Amt", waitingDue="2026-11-01", waitingSince="2026-10-20", waitingNote="Antrag"))
+            await reload(A); await A.evaluate("switchTab('waiting')"); await A.wait_for_timeout(200)
+            check(await A.evaluate("document.querySelectorAll('#card-W1 .wq-row button, #card-W1 .wq-row label').length") == 3, "Warteliste: drei Schnellaktionen ohne Aufklappen")
+            exp3 = await A.evaluate("(() => { const d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+3); return localDateStr(d); })()")
+            await A.click("#card-W1 .wq-row button >> nth=1"); await A.wait_for_timeout(1300)
+            w = await A.evaluate("tasks.find(t=>t.id==='W1')")
+            check(w["waiting"] and w["waitingDue"] == exp3 and w["waitingFor"] == "Amt" and w["waitingSince"] == "2026-10-20", f"+3 Tage: Nachhaken {exp3}, bleibt in Warten (Person/seit bleiben)")
+            check(await A.evaluate("!getTabTasks('today').some(t=>t.id==='W1')") and await A.evaluate("!!document.getElementById('card-W1')"), "… erscheint nicht in Heute, bleibt auf der Warteliste")
+            check(db.t["tasks"]["W1"]["data"]["waitingDue"] == exp3, "… synchronisiert")
+            await A.click("#undo-btn"); await A.wait_for_timeout(1300)
+            check(await A.evaluate("tasks.find(t=>t.id==='W1').waitingDue") == "2026-11-01", "Rückgängig nach +3 Tage")
+            await A.evaluate("waitSetDue('W1','2099-02-02')"); await A.wait_for_timeout(200)
+            check(await A.evaluate("tasks.find(t=>t.id==='W1').waitingDue") == "2099-02-02" and await A.evaluate("tasks.find(t=>t.id==='W1').waiting"), "Datum wählen: bleibt in Warten")
+            await A.click("#card-W1 .wq-done"); await A.wait_for_timeout(1300)
+            w = await A.evaluate("tasks.find(t=>t.id==='W1')")
+            msg = await A.evaluate("document.getElementById('toast').textContent")
+            check(not w["waiting"] and w["horizon"] == "week" and "Woche" in msg and not db.t["tasks"]["W1"]["data"]["waiting"], "Rückmeldung da: zurück in den Zeitraum (Woche), synchronisiert")
+            await A.click("#undo-btn"); await A.wait_for_timeout(1300)
+            w = await A.evaluate("tasks.find(t=>t.id==='W1')")
+            check(w["waiting"] and w["waitingFor"] == "Amt" and w["waitingNote"] == "Antrag" and w["waitingDue"] == "2099-02-02", "Rückgängig nach „Rückmeldung da“ stellt alle Warte-Angaben wieder her")
+
         check(not errs, "Keine JavaScript-Fehler" + (f": {errs}" if errs else ""))
         await b.close()
 

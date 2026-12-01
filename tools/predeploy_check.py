@@ -195,7 +195,7 @@ BUILTINS = {
     "parseFloat", "Number", "String", "JSON", "Math", "Date", "Array",
     "Object", "encodeURIComponent", "decodeURIComponent", "true", "false",
     "null", "undefined", "typeof", "new", "async", "await", "requestAnimationFrame",
-    "function",
+    "function", "try", "catch", "finally", "while", "for", "switch",
 }
 
 

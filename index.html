@@ -788,6 +788,45 @@ input[type=number] { max-width: 80px; text-align: center; }
 .inbox-note { width: 100%; box-sizing: border-box; min-height: 44px; font-size: 0.8rem; background: var(--surface); border: 1px solid var(--border); border-radius: 5px; color: var(--text); padding: 5px 7px; font-family: inherit; }
 .inbox-done-btn { margin-top: 8px; width: 100%; color: var(--accent) !important; border-color: var(--accent) !important; background: rgba(57,255,20,.06); font-weight: 600; }
 @media (max-width: 420px) { .eisen-mini-row { grid-template-columns: repeat(2, 1fr); } }
+/* ── Fokus-Modus streng: pro Aufgabe nur Titel + Personen ── */
+.focus-mode .sel-toolbar.sel-idle { display: none; }
+.focus-mode .ni-badge { display: none !important; }
+.focus-mode .task-card:not(.expanded).is-started,
+.focus-mode .task-card:not(.expanded).wait-overdue { border-left: none; background: transparent; }
+.focus-mode .task-card:not(.expanded) .urgency-dot { display: none !important; }
+.focus-mode .task-card:not(.expanded) .task-expand-btn { opacity: .3; border-color: transparent; background: transparent; }
+.focus-mode .task-card:not(.expanded):hover .task-expand-btn { opacity: .8; }
+/* ── Notizen ── */
+.note-toolbar { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.note-search { width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 0.9rem; background: var(--surface); border: 1px solid var(--border2); border-radius: var(--r); color: var(--text); font-family: inherit; }
+.note-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.note-filters select { flex: 1 1 120px; max-width: 200px; padding: 5px 6px; }
+.note-filters select, .note-ed-row select { font-family: inherit; font-size: 0.8rem; }
+.note-filters .idea-save { margin-left: auto; }
+.note-card { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent2); border-radius: var(--r); padding: 9px 12px; margin-bottom: 8px; cursor: pointer; }
+.note-card:hover { border-color: var(--border2); }
+.note-card.pinned { border-left-color: var(--accent); }
+.note-card-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.note-card-title { font-weight: 600; font-size: 0.9rem; color: var(--text); overflow-wrap: anywhere; }
+.note-date { font-size: 0.68rem; color: var(--muted); white-space: nowrap; }
+.note-snippet { font-size: 0.78rem; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere; }
+.note-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.note-meta .tag { font-size: 0.62rem; }
+.note-card mark, .search-result-note mark { background: rgba(57,255,20,.25); color: inherit; }
+.note-editor { display: flex; flex-direction: column; gap: 8px; }
+.note-ed-top { display: flex; align-items: center; justify-content: space-between; }
+.note-ed-status { font-size: 0.7rem; color: var(--muted); }
+.note-ed-title { width: 100%; box-sizing: border-box; background: transparent; border: none; border-bottom: 1px solid var(--border); color: var(--text); font-size: 1.1rem; font-weight: 600; padding: 6px 2px; font-family: inherit; }
+.note-ed-title:focus { outline: none; border-bottom-color: var(--accent); }
+.note-ed-text { width: 100%; box-sizing: border-box; min-height: 140px; resize: vertical; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); color: var(--text); font-size: 0.92rem; line-height: 1.5; padding: 10px 12px; font-family: inherit; }
+.note-ed-text:focus { outline: none; border-color: var(--border2); }
+.note-ed-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.note-ed-row .ppl-input { flex: 1 1 110px; min-width: 100px; padding: 4px 7px; }
+.note-ed-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+/* ── Routinen ── */
+.routines-toggle { cursor: pointer; user-select: none; }
+.routines-toggle:hover .section-label { color: var(--text); }
+.recur-day-label { font-size: 0.7rem; color: var(--muted); margin: 10px 0 3px 2px; letter-spacing: .03em; }
 /* ── Personen ── */
 .task-people { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .task-people .tag { font-size: 0.62rem; padding: 1px 7px; }
@@ -1004,6 +1043,9 @@ body.light-mode .quick-alt-btn.sel { background: rgba(26,127,55,.08); }
       </div>
       <div class="nav-item" data-tab="ideas" onclick="switchTab('ideas')">
         <span class="ni-icon">💡</span><span class="ni-label">Ideen</span><span class="ni-badge" id="badge-ideas">0</span>
+      </div>
+      <div class="nav-item" data-tab="notes" onclick="switchTab('notes')">
+        <span class="ni-icon">📝</span><span class="ni-label">Notizen</span>
       </div>
       <div class="nav-item" data-tab="deepwork" onclick="switchTab('deepwork')" style="display:none;">
         <span class="ni-icon">🎯</span><span class="ni-label">Deep Work</span>
@@ -1442,7 +1484,8 @@ async function sbPushAll() {
     sbUpsertNow('projects', [...projects, ...Object.values(loadPjTombs())].map(p => ({ id: p.id, data: p }))),
     sbUpsertNow('done_log', Object.entries(loadDone()).map(([id, date]) => ({ id, data: { id, date } }))),
     sbUpsertNow('log',      logEntries.slice(-500).map(e => ({ id: e.id, data: e }))),
-    sbUpsertNow('ideas',    ideas.map(i => ({ id: i.id, data: i })))
+    sbUpsertNow('ideas',    ideas.map(i => ({ id: i.id, data: i }))),
+    sbUpsertNow('notes',    notes.map(n => ({ id: n.id, data: n })))
   ]);
   const allOk = results.every(Boolean);
   if (allOk) { pendingPush = false; savePendingTombstones({}); savePjTombs({}); }
@@ -1451,12 +1494,13 @@ async function sbPushAll() {
 
 async function sbLoadAll() {
   try {
-    const [tRes, pRes, dRes, lRes, iRes] = await Promise.all([
+    const [tRes, pRes, dRes, lRes, iRes, nRes] = await Promise.all([
       sbFetch(`${SB_URL}/rest/v1/tasks?select=id,data,updated_at&order=updated_at.desc`),
       sbFetch(`${SB_URL}/rest/v1/projects?select=id,data,updated_at&order=updated_at.desc`),
       sbFetch(`${SB_URL}/rest/v1/done_log?select=id,data`),
       sbFetch(`${SB_URL}/rest/v1/log?select=id,data&order=data->>completedAt.desc&limit=500`),
-      sbFetch(`${SB_URL}/rest/v1/ideas?select=id,data`)
+      sbFetch(`${SB_URL}/rest/v1/ideas?select=id,data`),
+      sbFetch(`${SB_URL}/rest/v1/notes?select=id,data`).catch(() => null)
     ]);
     if (!tRes.ok || !pRes.ok || !dRes.ok) return false;
 
@@ -1541,7 +1585,27 @@ async function sbLoadAll() {
       localStorage.setItem(IDEAS_KEY, JSON.stringify(mergedIdeas));
     }
 
-    return { tasks: mergedTasks, projects: mergedProjects, done: mergedDone, log: mergedLog, ideas: mergedIdeas };
+    // Notizen: gleiche Regeln wie Ideen (neuere Änderung gewinnt, Löschung gewinnt immer)
+    let mergedNotes = null;
+    if (nRes && nRes.ok) {
+      const remoteNotes = (await nRes.json()).map(r => r.data).filter(Boolean);
+      const nm = {};
+      loadNotes().forEach(n => { nm[n.id] = n; });
+      remoteNotes.forEach(r => {
+        const l = nm[r.id];
+        if (!l) { nm[r.id] = r; return; }
+        if (l.deleted || r.deleted) { nm[r.id] = Object.assign({}, (r.updatedAt || '') > (l.updatedAt || '') ? r : l, { deleted: true }); return; }
+        nm[r.id] = (r.updatedAt || '') >= (l.updatedAt || '') ? r : l;
+      });
+      const gcN = Date.now() - 30 * 24 * 60 * 60 * 1000;
+      mergedNotes = Object.values(nm).filter(n => !(n.deleted && new Date(n.updatedAt || 0).getTime() < gcN));
+      // Notiz, die gerade bearbeitet wird, nicht unter den Fingern austauschen
+      if (noteEditingId) { const cur = notes.find(n => n.id === noteEditingId); const i = mergedNotes.findIndex(n => n.id === noteEditingId);
+        if (cur && i >= 0 && (cur.updatedAt || '') >= (mergedNotes[i].updatedAt || '')) mergedNotes[i] = cur; }
+      localStorage.setItem(NOTES_KEY, JSON.stringify(mergedNotes));
+    }
+
+    return { tasks: mergedTasks, projects: mergedProjects, done: mergedDone, log: mergedLog, ideas: mergedIdeas, notes: mergedNotes };
   } catch(e) {
     console.warn('Remote load failed, using local:', e);
     return false;
@@ -1590,6 +1654,18 @@ function activeIdeas() { return ideas.filter(i => !i.deleted); }
 function saveIdeas() {
   localStorage.setItem(IDEAS_KEY, JSON.stringify(ideas));
   sbUpsertAll('ideas', ideas);
+}
+// ── NOTIZEN: weder Aufgabe noch Idee – frei schreiben, durchsuchen ──
+// { id, title, text, people:[name], projectId, pinned, created, updatedAt, deleted }
+const NOTES_KEY = 'iab_notes_v1';
+function loadNotes() {
+  try { return JSON.parse(localStorage.getItem(NOTES_KEY) || '[]'); } catch { return []; }
+}
+let notes = loadNotes();
+function activeNotes() { return notes.filter(n => !n.deleted); }
+function saveNotes() {
+  localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+  sbUpsertAll('notes', notes);
 }
 let currentTab = 'inbox';
 let plannedSub = 'week';   // Sub-Horizont in "Geplant": week|month|later|maybe
@@ -1665,6 +1741,37 @@ function isRecurringDueToday(task) {
     return (t - d) >= days * 86400000;
   }
   return true;
+}
+
+// Nächster Termin einer regelmäßigen Aufgabe, die heute NICHT fällig ist (für die Vorschau „Demnächst“)
+function recurUpcomingDate(task) {
+  const today = todayStr();
+  if (task.due && task.due > today) return task.due;
+  const lastDone = loadDone()[task.id];
+  const base = task.due && task.due <= today ? today : lastDone;   // mit Datum: heute erledigt → nächster Turnus ab heute
+  if (task.due && task.due <= today) { const n = nextRecurDue(task); if (n && n > today) return n; }
+  if (!base) return today;
+  const days = { daily: 1, weekly: 7, monthly: 30, custom: Math.max(1, parseInt(task.recurDays, 10) || 7) }[task.recurring] || 1;
+  const d = new Date(base + 'T12:00:00'); d.setDate(d.getDate() + days);
+  const r = localDateStr(d);
+  return r > today ? r : localDateStr(new Date(Date.now() + 86400000));
+}
+function recurDayLabel(ds) {
+  const d = new Date(ds + 'T12:00:00');
+  const diff = Math.round((d - new Date(todayStr() + 'T12:00:00')) / 86400000);
+  const wd = d.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '');
+  const dm = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+  return diff === 1 ? `Morgen · ${wd} ${dm}` : `${wd} ${dm}`;
+}
+
+// ── Routinen in „Heute“ ein-/ausblenden (pro Gerät) ──
+const HIDE_ROUTINES_KEY = 'iab_hide_routines_today_v1';
+function routinesHidden() { try { return localStorage.getItem(HIDE_ROUTINES_KEY) === '1'; } catch (e) { return false; } }
+function toggleRoutinesToday() {
+  const h = !routinesHidden();
+  try { localStorage.setItem(HIDE_ROUTINES_KEY, h ? '1' : '0'); } catch (e) {}
+  showToast(h ? '↻ Routinen in „Heute“ ausgeblendet – sie stehen weiter unter „Regelmäßig“' : '↻ Routinen in „Heute“ wieder sichtbar');
+  render();
 }
 
 // Nächstes Fälligkeitsdatum einer regelmäßigen Aufgabe: ab dem bisherigen Datum um den
@@ -1805,7 +1912,9 @@ function updateBadges() {
   tabs.forEach(tab => {
     const el = document.getElementById('badge-' + tab);
     if (!el) return;
-    el.textContent = getTabTasks(tab).length;
+    let list = getTabTasks(tab);
+    if (tab === 'today' && routinesHidden()) list = list.filter(t => !t.recurring || t.recurring === 'none');
+    el.textContent = list.length;
   });
   const lbadge = document.getElementById('badge-loops');
   if (lbadge) {
@@ -1896,6 +2005,7 @@ function renderListInner() {
   if (currentTab === 'overdue') { renderOverdueTab(); return; }
   if (currentTab === 'log') { renderLogTab(); return; }
   if (currentTab === 'ideas') { renderIdeasTab(); return; }
+  if (currentTab === 'notes') { renderNotesTab(); return; }
   if (currentTab === 'person') { renderPersonTab(); return; }
   if (currentTab === 'deepwork') { renderDeepWorkTab(); return; }
   renderHorizonInto(currentTab);
@@ -1911,7 +2021,8 @@ function renderHorizonInto(tab) {
     tasks.forEach(t => { if (expandedIds.has(t.id) && !t.waiting && !ids.has(t.id)) tabTasks.push(t); });
   }
 
-  if (tabTasks.length === 0) {
+  const hasAnyRecurring = tab === 'recurring' && tasks.some(t => t.recurring && t.recurring !== 'none' && !t.waiting);
+  if (tabTasks.length === 0 && !hasAnyRecurring) {
     list.innerHTML = `<div class="empty">
       <div class="empty-icon">${tab === 'inbox' ? '📭' : '✨'}</div>
       <div class="empty-text">${tab === 'inbox' ? 'Eingang leer – gut so.' : 'Keine Aufgaben hier.'}</div>
@@ -1947,6 +2058,20 @@ function renderHorizonInto(tab) {
       else html += `<div class="section-header"><span class="section-label">Jetzt fällig</span><div class="section-line"></div></div>`;
       noTime.forEach(t => { html += taskCard(t, true); });
     }
+    if (!recurSorted.length) html += `<div class="section-header"><span class="section-label">Heute nichts fällig ✓</span><div class="section-line"></div></div>`;
+    // Alle übrigen regelmäßigen Aufgaben – nach nächstem Termin gruppiert, zum Ansehen und Bearbeiten
+    const dueIds = new Set(tabTasks.map(t => t.id));
+    const upcoming = applyFilters(tasks.filter(t => t.recurring && t.recurring !== 'none' && !t.waiting && !dueIds.has(t.id)))
+      .map(t => ({ t, d: recurUpcomingDate(t) }))
+      .sort((a, b) => a.d.localeCompare(b.d) || (a.t.due_time || '99:99').localeCompare(b.t.due_time || '99:99') || (a.t.title || '').localeCompare(b.t.title || '', 'de'));
+    if (upcoming.length) {
+      html += `<div class="section-header recur-upcoming-head" style="margin-top:18px;"><span class="section-label">🗓 Demnächst (${upcoming.length})</span><div class="section-line"></div></div>`;
+      let last = null;
+      upcoming.forEach(({ t, d }) => {
+        if (d !== last) { html += `<div class="recur-day-label">${recurDayLabel(d)}</div>`; last = d; }
+        html += taskCard(t, true);
+      });
+    }
   } else if (tab === 'today') {
     const startedT = sorted.filter(t => t.started && (!t.recurring || t.recurring === 'none'));
     const oneShot  = sorted.filter(t => (!t.recurring || t.recurring === 'none') && !t.started);
@@ -1958,8 +2083,9 @@ function renderHorizonInto(tab) {
     const routines = sorted.filter(t => t.recurring && t.recurring !== 'none');
     oneShot.forEach(t => { html += taskCard(t); });
     if (routines.length) {
-      html += `<div class="section-header"><span class="section-label">↻ Heutige Routinen</span><div class="section-line"></div></div>`;
-      routines.forEach(t => { html += taskCard(t, true); });
+      const hid = routinesHidden();
+      html += `<div class="section-header routines-toggle" onclick="toggleRoutinesToday()" title="${hid ? 'Routinen anzeigen' : 'Routinen ausblenden'}"><span class="section-label">↻ Heutige Routinen (${routines.length}) ${hid ? '▸ anzeigen' : '▾ ausblenden'}</span><div class="section-line"></div></div>`;
+      if (!hid) routines.forEach(t => { html += taskCard(t, true); });
     }
   } else {
     sorted.forEach(t => { html += taskCard(t); });
@@ -2054,6 +2180,7 @@ function taskCard(task, isRecurring = false) {
       <div class="qe-row qe-date-row"><input type="date" class="qe-date" value="${dueVal}" onchange="qeSetField('${tid}','due',this.value,event)" onclick="event.stopPropagation()"/><input type="time" class="qe-date" value="${task.due_time||''}" title="Uhrzeit" onchange="qeSetField('${tid}','due_time',this.value||null,event)" onclick="event.stopPropagation()" style="width:95px;"/>${dueVal?`<button class="qe-btn qe-clear" title="Datum entfernen" onclick="qeSetField('${tid}','due',null,event);qeSetField('${tid}','due_time',null,event)">✕</button>`:''}</div>
     </div>
     ${(currentTab === 'inbox' && !task.waiting) ? inboxFullPanel(task) : ''}
+    ${task.noteRef && activeNotes().some(n => n.id === task.noteRef) ? `<button class="task-action-btn" style="margin-top:6px;" onclick="event.stopPropagation();noteOpen('${task.noteRef}')">📝 Zur Notiz</button>` : ''}
     <div class="task-actions" style="margin-top:8px;">
       ${waitBtn}
       <button class="task-action-btn" style="color:var(--today);border-color:var(--today);" onclick="ttStart('${tid}',event)">⏱ Timer</button>
@@ -2109,11 +2236,13 @@ function taskPeople(t) { return Array.isArray(t.people) ? t.people.filter(p => p
 // Bekannte Personen, häufigste zuerst (Schreibweise der jüngsten Nutzung)
 function knownPeople() {
   const m = new Map();
-  tasks.forEach(t => taskPeople(t).forEach(p => {
-    const k = normName(p.name).toLocaleLowerCase('de');
-    const e = m.get(k) || { name: normName(p.name), count: 0 };
+  const bump = name => {
+    const k = normName(name).toLocaleLowerCase('de');
+    const e = m.get(k) || { name: normName(name), count: 0 };
     e.count++; m.set(k, e);
-  }));
+  };
+  tasks.forEach(t => taskPeople(t).forEach(p => bump(p.name)));
+  activeNotes().forEach(n => (n.people || []).filter(x => normName(x)).forEach(bump));
   return [...m.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'de'));
 }
 function pplListAdd(list, name, role) {
@@ -2227,7 +2356,257 @@ function renderPersonTab() {
     html += `<div class="section-header"><span class="section-label">${escHtml(label)} (${grp.length})</span><div class="section-line"></div></div>`;
     grp.forEach(t => { html += taskCard(t, t.recurring && t.recurring !== 'none'); });
   });
+  const pNotes = activeNotes().filter(n => (n.people || []).some(x => samePerson(x, currentPerson)))
+    .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  if (pNotes.length) {
+    html += `<div class="section-header"><span class="section-label">📝 Notizen (${pNotes.length})</span><div class="section-line"></div></div>`;
+    html += pNotes.map(n => noteCardHtml(n, '', true)).join('');
+  }
   list.innerHTML = html || `<div class="empty"><div class="empty-icon">👤</div><div class="empty-text">Keine offenen Aufgaben mit ${escHtml(currentPerson)}.</div></div>`;
+}
+
+// ── NOTIZEN – Ansicht & Bearbeitung ──
+let noteEditingId = null;
+let noteQuery = '';
+let noteFilterPerson = '';
+let noteFilterProject = '';
+let noteSaveTimer = null;
+function noteTitle(n) {
+  const t = (n.title || '').trim();
+  if (t) return t;
+  const first = (n.text || '').split('\n').find(l => l.trim());
+  return first ? first.trim().slice(0, 80) : 'Ohne Titel';
+}
+function noteFmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const today = todayStr();
+  const ds = localDateStr(d);
+  const time = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  if (ds === today) return 'heute ' + time;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  if (ds === localDateStr(y)) return 'gestern ' + time;
+  return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+// Suche: alle Wörter müssen vorkommen (Titel, Text, Personen, Projekt)
+function noteHaystack(n) {
+  const proj = n.projectId ? projects.find(p => p.id === n.projectId) : null;
+  return [n.title, n.text, (n.people || []).join(' '), proj ? proj.name : ''].join(' \n ').toLocaleLowerCase('de');
+}
+function noteMatches(n, q) {
+  const words = (q || '').toLocaleLowerCase('de').split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const h = noteHaystack(n);
+  return words.every(w => h.includes(w));
+}
+function noteSnippet(n, word) {
+  const txt = (n.text || '').replace(/\s+/g, ' ').trim();
+  if (!txt) return '';
+  const w = (word || '').toLocaleLowerCase('de');
+  const idx = w ? txt.toLocaleLowerCase('de').indexOf(w) : -1;
+  const at = idx > 40 ? idx - 40 : 0;
+  return (at > 0 ? '…' : '') + txt.slice(at, at + 160) + (txt.length > at + 160 ? '…' : '');
+}
+function highlightWords(text, q) {
+  const words = (q || '').split(/\s+/).filter(Boolean).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const esc = escHtml(text || '');
+  if (!words.length) return esc;
+  // auf dem escapten Text markieren; Wörter selbst escapen, damit & < > passen
+  const re = new RegExp('(' + words.map(w => escHtml(w)).join('|') + ')', 'gi');
+  return esc.replace(re, '<mark>$1</mark>');
+}
+function noteNew(preset) {
+  noteFlush();
+  const now = new Date().toISOString();
+  const n = Object.assign({ id: 'N' + Date.now() + Math.floor(Math.random() * 1000), title: '', text: '', people: [], projectId: null, pinned: false, created: now, updatedAt: now }, preset || {});
+  notes.push(n);
+  if (currentTab !== 'notes') switchTab('notes');
+  noteEditingId = n.id;
+  renderList();
+  setTimeout(() => document.getElementById('note-ed-text')?.focus(), 30);
+}
+function noteOpen(id) {
+  noteFlush();
+  noteEditingId = id;
+  if (currentTab !== 'notes') switchTab('notes'); else renderList();
+  setTimeout(() => {
+    const el = document.getElementById('note-editor');
+    if (el) el.scrollIntoView({ block: 'start' });
+  }, 40);
+}
+// Eingabe: ohne Neuzeichnen speichern (Fokus und Cursor bleiben)
+function noteInput() {
+  const n = notes.find(x => x.id === noteEditingId);
+  if (!n) return;
+  n.title = (document.getElementById('note-ed-title')?.value || '').slice(0, 200);
+  n.text = (document.getElementById('note-ed-text')?.value || '').slice(0, 50000);
+  n.updatedAt = new Date().toISOString();
+  localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+  // nur diese eine Notiz hochladen, gebündelt nach kurzer Tipp-Pause
+  clearTimeout(noteSaveTimer);
+  noteSaveTimer = setTimeout(async () => {
+    noteSaveTimer = null;
+    const ok = await sbUpsertNow('notes', [{ id: n.id, data: n }]);
+    if (ok) setSyncStatus('ok');
+  }, 700);
+  const st = document.getElementById('note-ed-status'); if (st) st.textContent = '✓ gespeichert';
+  const ta = document.getElementById('note-ed-text'); if (ta) noteAutoGrow(ta);
+}
+function noteAutoGrow(ta) { ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(ta.scrollHeight, 140), 2000) + 'px'; }
+function noteFlush() {
+  if (noteEditingId && document.getElementById('note-ed-text')) noteInput();
+  if (noteSaveTimer) {
+    clearTimeout(noteSaveTimer); noteSaveTimer = null;
+    const n = notes.find(x => x.id === noteEditingId);
+    if (n) sbUpsertNow('notes', [{ id: n.id, data: n }]);
+  }
+}
+// Schließen: leere Notizen verwerfen
+function noteClose() {
+  noteFlush();
+  const n = notes.find(x => x.id === noteEditingId);
+  noteEditingId = null;
+  if (n && !(n.title || '').trim() && !(n.text || '').trim()) {
+    notes = notes.filter(x => x.id !== n.id);
+    localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+    sbDelete('notes', n.id);
+  }
+  renderList();
+}
+function noteMutate(fn, rerender = true) {
+  noteFlush();
+  const n = notes.find(x => x.id === noteEditingId);
+  if (!n) return null;
+  fn(n);
+  n.updatedAt = new Date().toISOString();
+  saveNotes();
+  if (rerender) renderList();
+  return n;
+}
+function noteAddPerson(name) {
+  if (!normName(name)) { showToast('⚠️ Bitte einen Namen eingeben'); return; }
+  noteMutate(n => { n.people = n.people || []; if (!n.people.some(x => samePerson(x, name))) n.people.push(normName(name)); });
+  setTimeout(() => document.getElementById('note-ed-person')?.focus(), 30);
+}
+function noteRemovePerson(i) { noteMutate(n => { n.people.splice(i, 1); }); }
+function noteSetProject(v) { noteMutate(n => { n.projectId = v || null; }); }
+function noteTogglePin(id) {
+  const n = notes.find(x => x.id === id); if (!n) return;
+  if (id === noteEditingId) noteFlush();
+  n.pinned = !n.pinned; n.updatedAt = new Date().toISOString();
+  saveNotes(); renderList();
+  showToast(n.pinned ? '📌 Angeheftet' : 'Nicht mehr angeheftet');
+}
+function noteDelete(id) {
+  const n = notes.find(x => x.id === id); if (!n) return;
+  if (!confirm('Diese Notiz löschen?')) return;
+  if (id === noteEditingId) { noteFlush(); noteEditingId = null; }
+  n.deleted = true; n.updatedAt = new Date().toISOString();
+  saveNotes(); renderList(); showToast('🗑 Notiz gelöscht');
+}
+function noteToTask(id) {
+  noteFlush();
+  const n = notes.find(x => x.id === id); if (!n) return;
+  const title = noteTitle(n).slice(0, 200);
+  const body = (n.title || '').trim() ? (n.text || '').trim() : (n.text || '').split('\n').slice(1).join('\n').trim();
+  const t = {
+    id: 'T' + Date.now(), title, note: body.slice(0, 4000),
+    horizon: null, due: null, due_time: null, eisen: null, projectId: n.projectId || null,
+    recurring: 'none', recurDays: null, created: todayStr(), noteRef: n.id,
+    people: (n.people || []).map(name => ({ name, role: 'discuss' }))
+  };
+  tasks.push(t); save(tasks);
+  showToast('📥 Als Aufgabe im Eingang – die Notiz bleibt erhalten');
+  renderList();
+}
+function noteToIdea(id) {
+  noteFlush();
+  const n = notes.find(x => x.id === id); if (!n) return;
+  const text = [(n.title || '').trim(), (n.text || '').trim()].filter(Boolean).join('\n');
+  ideaNew(text || noteTitle(n), n.projectId);
+  showToast('💡 Als Idee übernommen – die Notiz bleibt erhalten');
+  renderList();
+}
+function noteProjectOptions(selected, emptyLabel) {
+  return `<option value="">${emptyLabel}</option>` + projects.slice().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'))
+    .map(p => `<option value="${p.id}"${p.id === selected ? ' selected' : ''}>📁 ${escHtml(p.name)}</option>`).join('');
+}
+function noteCardHtml(n, q, fromPerson) {
+  const proj = n.projectId ? projects.find(p => p.id === n.projectId) : null;
+  const word = (q || '').split(/\s+/).filter(Boolean)[0];
+  const snip = noteSnippet(n, word);
+  const ppl = (n.people || []).map(x => `<span class="tag tag-person tag-person-discuss">👤 ${escHtml(x)}</span>`).join('');
+  return `<div class="note-card${n.pinned ? ' pinned' : ''}" id="note-${n.id}" onclick="noteOpen('${n.id}')">
+    <div class="note-card-head"><span class="note-card-title">${n.pinned ? '📌 ' : ''}${highlightWords(noteTitle(n), q)}</span><span class="note-date">${noteFmtDate(n.updatedAt)}</span></div>
+    ${snip && (n.title || '').trim() ? `<div class="note-snippet">${highlightWords(snip, q)}</div>` : (snip && word ? `<div class="note-snippet">${highlightWords(snip, q)}</div>` : '')}
+    ${(ppl || proj) ? `<div class="note-meta">${ppl}${proj ? `<span class="tag" style="border-color:${proj.color};color:${proj.color};">📁 ${escHtml(proj.name)}</span>` : ''}</div>` : ''}
+  </div>`;
+}
+function noteEditorHtml(n) {
+  const chips = (n.people || []).map((x, i) => `<span class="ppl-chip ppl-discuss"><button class="ppl-chip-role" onclick="openPerson(${attrJs(x)})" title="Alle Aufgaben und Notizen mit ${escHtml(x)}">👤 ${escHtml(x)}</button><button class="ppl-chip-x" title="Entfernen" onclick="noteRemovePerson(${i})">✕</button></span>`).join('');
+  const have = new Set((n.people || []).map(x => normName(x).toLocaleLowerCase('de')));
+  const sugg = knownPeople().filter(p => !have.has(p.name.toLocaleLowerCase('de'))).slice(0, 8)
+    .map(p => `<button class="ppl-sugg" onclick="noteAddPerson(${attrJs(p.name)})">+ ${escHtml(p.name)}</button>`).join('');
+  return `<div class="note-editor" id="note-editor">
+    <div class="note-ed-top"><button class="qe-btn" onclick="noteClose()">← Fertig</button><span class="note-ed-status" id="note-ed-status">${n.created === n.updatedAt ? '' : 'zuletzt ' + noteFmtDate(n.updatedAt)}</span></div>
+    <input type="text" id="note-ed-title" class="note-ed-title" placeholder="Titel (optional)" value="${escHtml(n.title || '')}" oninput="noteInput()" maxlength="200"/>
+    <textarea id="note-ed-text" class="note-ed-text" placeholder="Einfach losschreiben… wird automatisch gespeichert." oninput="noteInput()">${escHtml(n.text || '')}</textarea>
+    <div class="note-ed-row"><span class="qe-label" style="margin:0;">Personen</span>${chips}
+      <input type="text" id="note-ed-person" class="qe-date ppl-input" list="ppl-datalist" placeholder="Name…" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();noteAddPerson(this.value);}"/>
+      <button class="qe-btn" onclick="noteAddPerson(document.getElementById('note-ed-person').value)">+</button></div>
+    ${sugg ? `<div class="ppl-suggs" style="margin:-2px 0 8px;">${sugg}</div>` : ''}
+    <div class="note-ed-row"><span class="qe-label" style="margin:0;">Projekt</span><select class="qe-date" onchange="noteSetProject(this.value)">${noteProjectOptions(n.projectId, 'Ohne Projekt')}</select></div>
+    <div class="note-ed-actions">
+      <button class="qe-btn" onclick="noteTogglePin('${n.id}')">${n.pinned ? '📌 Lösen' : '📌 Anheften'}</button>
+      <button class="qe-btn" onclick="noteToTask('${n.id}')" title="Als Aufgabe in den Eingang – Notiz bleibt">→ Aufgabe</button>
+      <button class="qe-btn" onclick="noteToIdea('${n.id}')" title="Als Idee übernehmen – Notiz bleibt">→ Idee</button>
+      <button class="qe-btn idea-del" onclick="noteDelete('${n.id}')">🗑 Löschen</button>
+    </div>
+  </div>`;
+}
+function renderNotesTab() {
+  const list = document.getElementById('task-list');
+  const sb = document.getElementById('stats-bar'); if (sb) sb.style.display = 'none';
+  const editing = noteEditingId ? notes.find(n => n.id === noteEditingId && !n.deleted) : null;
+  if (noteEditingId && !editing) noteEditingId = null;
+  if (editing) {
+    list.innerHTML = noteEditorHtml(editing);
+    const ta = document.getElementById('note-ed-text'); if (ta) noteAutoGrow(ta);
+    return;
+  }
+  const all = activeNotes();
+  const people = knownPeople().filter(p => all.some(n => (n.people || []).some(x => samePerson(x, p.name))));
+  const projIds = new Set(all.map(n => n.projectId).filter(Boolean));
+  let html = `<div class="note-toolbar">
+    <input type="search" id="note-search" class="note-search" placeholder="🔍 Notizen durchsuchen…" value="${escHtml(noteQuery)}" oninput="noteQuery=this.value;renderNotesList()"/>
+    <div class="note-filters">
+      <select class="qe-date" onchange="noteFilterPerson=this.value;renderNotesList()"><option value="">Alle Personen</option>${people.map(p => `<option value="${escHtml(p.name)}"${samePerson(p.name, noteFilterPerson) ? ' selected' : ''}>👤 ${escHtml(p.name)}</option>`).join('')}</select>
+      <select class="qe-date" onchange="noteFilterProject=this.value;renderNotesList()"><option value="">Alle Projekte</option>${projects.filter(p => projIds.has(p.id)).map(p => `<option value="${p.id}"${p.id === noteFilterProject ? ' selected' : ''}>📁 ${escHtml(p.name)}</option>`).join('')}</select>
+      <button class="qe-btn idea-save" onclick="noteNew()">📝 Neue Notiz</button>
+    </div>
+  </div><div id="notes-list"></div>`;
+  list.innerHTML = html;
+  renderNotesList();
+}
+function renderNotesList() {
+  const box = document.getElementById('notes-list');
+  if (!box) return;
+  const all = activeNotes();
+  const items = all.filter(n => noteMatches(n, noteQuery)
+      && (!noteFilterPerson || (n.people || []).some(x => samePerson(x, noteFilterPerson)))
+      && (!noteFilterProject || n.projectId === noteFilterProject))
+    .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  if (!all.length) {
+    box.innerHTML = `<div class="empty"><div class="empty-icon">📝</div><div class="empty-text">Noch keine Notizen. Gesprächsnotizen, Infos, Gedankenstützen – alles, was weder Aufgabe noch Idee ist.</div></div>`;
+    return;
+  }
+  if (!items.length) {
+    box.innerHTML = `<div class="search-empty">Keine Notiz gefunden${noteQuery.trim() ? ` für „${escHtml(noteQuery.trim())}“` : ''}.</div>`;
+    return;
+  }
+  const filtered = noteQuery.trim() || noteFilterPerson || noteFilterProject;
+  box.innerHTML = (filtered ? `<div class="section-header"><span class="section-label">${items.length} von ${all.length} Notizen</span><div class="section-line"></div></div>` : '')
+    + items.map(n => noteCardHtml(n, noteQuery)).join('');
 }
 
 // ── EINGANG: alle Einstellungen direkt in der aufgeklappten Karte ──
@@ -2369,7 +2748,7 @@ function selAfterRender() {
   if (!usable && selectMode) { selExit(true); return; }
   if (usable) {
     const bar = document.createElement('div');
-    bar.className = 'sel-toolbar';
+    bar.className = 'sel-toolbar' + (selectMode ? '' : ' sel-idle');
     bar.innerHTML = selectMode
       ? `<button class="qe-btn" onclick="selAll(event)">☑ Alle in dieser Liste</button><button class="qe-btn" onclick="selExit()">✕ Auswahl beenden</button>`
       : `<button class="qe-btn" onclick="selEnter(event)">☑ Mehrere auswählen</button>`;
@@ -3206,6 +3585,12 @@ function ttDone() {
 
 // ── TABS ──
 function switchTab(tab) {
+  if (currentTab === 'notes' && tab !== 'notes' && noteEditingId) {
+    noteFlush();
+    const n = notes.find(x => x.id === noteEditingId);
+    if (n && !(n.title || '').trim() && !(n.text || '').trim()) { notes = notes.filter(x => x.id !== n.id); localStorage.setItem(NOTES_KEY, JSON.stringify(notes)); sbDelete('notes', n.id); }
+    noteEditingId = null;
+  }
   currentTab = tab;
   currentProjectFilter = null;
   if (selectMode) { selectMode = false; selectedIds.clear(); selRenderBar(); }
@@ -3229,6 +3614,7 @@ function switchTab(tab) {
 
 // ── MODAL (ADD/EDIT) ──
 function openAddModal() {
+  if (currentTab === 'notes') { noteNew(); return; }
   editingId = null;
   document.getElementById('modal-title').textContent = 'Neue Aufgabe';
   document.getElementById('f-title').value = '';
@@ -3782,6 +4168,7 @@ function renderWaitingTab() {
 let quickOpen = false;
 
 function toggleQuick() {
+  if (!quickOpen && currentTab === 'notes') { noteNew(); return; }
   quickOpen ? closeQuick() : openQuick();
 }
 
@@ -4396,7 +4783,7 @@ function setSyncStatus(status) {
 window.addEventListener('online', async () => {
   setSyncStatus('syncing');
   const d = await sbLoadAll();
-  if (d) { tasks = d.tasks; projects = d.projects; if (d.log) logEntries = d.log; if (d.ideas) ideas = d.ideas; render(); }
+  if (d) { tasks = d.tasks; projects = d.projects; if (d.log) logEntries = d.log; if (d.ideas) ideas = d.ideas; if (d.notes) notes = d.notes; render(); }
   // Lokale Offline-Änderungen jetzt in die Cloud schieben
   const ok = await sbPushAll();
   setSyncStatus(ok ? 'ok' : 'error');
@@ -4409,7 +4796,7 @@ async function manualSync() {
   setSyncStatus('syncing');
   try {
     const remote = await sbLoadAll();
-    if (remote) { tasks = remote.tasks; projects = remote.projects; if (remote.log) logEntries = remote.log; if (remote.ideas) ideas = remote.ideas; render(); }
+    if (remote) { tasks = remote.tasks; projects = remote.projects; if (remote.log) logEntries = remote.log; if (remote.ideas) ideas = remote.ideas; if (remote.notes) notes = remote.notes; render(); }
     const pushed = await sbPushAll();
     if (!remote || !pushed) throw new Error('sync incomplete');
     setSyncStatus('ok');
@@ -4483,6 +4870,8 @@ document.addEventListener('keydown', e => {
   }
 });
 
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') noteFlush(); });
+
 // ── INIT ──
 async function init() {
   render(); // Lokale Daten sofort anzeigen — Cloud-Sync läuft im Hintergrund
@@ -4493,6 +4882,7 @@ async function init() {
     projects   = remote.projects;
     if (remote.log) logEntries = remote.log;
     if (remote.ideas) ideas = remote.ideas;
+    if (remote.notes) notes = remote.notes;
     setSyncStatus('ok');
     render();
     // Änderungen, deren Upload beim letzten Mal nicht mehr durchging, jetzt nachholen
@@ -5121,7 +5511,10 @@ function onSearchInput(query) {
     return !!(proj && proj.name.toLowerCase().includes(q));
   }).slice(0, 10);
 
-  if (!results.length && !ideaResults.length) {
+  const noteResults = activeNotes().filter(n => noteMatches(n, q))
+    .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 10);
+
+  if (!results.length && !ideaResults.length && !noteResults.length) {
     container.innerHTML = `<div class="search-empty">Nichts gefunden für „${escHtml(query)}"</div>`;
     return;
   }
@@ -5165,7 +5558,22 @@ function onSearchInput(query) {
         ${proj ? `<div class="search-result-meta"><span class="tag" style="font-size:0.65rem;border-color:${proj.color};color:${proj.color};">📁 ${escHtml(proj.name)}</span></div>` : ''}
       </div>
     </div>`;
+  }).join('') : '') + (noteResults.length ? `<div class="search-group-label">📝 Notizen</div>` + noteResults.map(n => {
+    const ttl = noteTitle(n);
+    const snip = noteSnippet(n, q.split(/\s+/)[0]);
+    return `<div class="search-result-item search-result-note" onclick="goToNote('${n.id}')">
+      <div class="search-result-idea-icon">📝</div>
+      <div class="search-result-body">
+        <div class="search-result-title">${highlightWords(ttl, q)}</div>
+        ${snip ? `<div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">${highlightWords(snip, q)}</div>` : ''}
+      </div>
+    </div>`;
   }).join('') : '');
+}
+
+function goToNote(id) {
+  closeSearch();
+  noteOpen(id);
 }
 
 function goToIdea(id) {

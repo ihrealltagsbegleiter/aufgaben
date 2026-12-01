@@ -1614,6 +1614,8 @@ function isRecurringDueToday(task) {
   const done = loadDone();
   const today = todayStr();
   const lastDone = done[task.id];
+  // Mit Datum: fällig erst ab diesem Datum (und nicht schon heute erledigt)
+  if (task.due) return task.due <= today && lastDone !== today;
   if (!lastDone) return true;
   if (task.recurring === 'daily') return lastDone < today;
   if (task.recurring === 'weekly') {
@@ -1663,6 +1665,12 @@ function nextRecurDue(task) {
 function isRecurringDueThisWeek(task) {
   if (!task.recurring || task.recurring === 'none') return false;
   if (isRecurringDueToday(task)) return true; // heute fällig = auch diese Woche
+  if (task.due) {
+    const eow = new Date();
+    const dw = eow.getDay() === 0 ? 6 : eow.getDay() - 1;
+    eow.setDate(eow.getDate() + (6 - dw));
+    return task.due <= localDateStr(eow);
+  }
   const done = loadDone();
   const lastDone = done[task.id];
   // Berechne wann die Aufgabe das nächste Mal fällig ist

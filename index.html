@@ -756,9 +756,6 @@ input[type=number] { max-width: 80px; text-align: center; }
 .more-item { background: none; border: none; color: var(--text); text-align: left; padding: 11px 12px; border-radius: 7px; font-size: 0.9rem; cursor: pointer; }
 .more-item:hover, .more-item:active { background: var(--surface2); }
 .more-sep { height: 1px; background: var(--border); margin: 4px 8px; }
-.day-report { background: linear-gradient(135deg, var(--surface) 0%, var(--surface2) 100%); border: 1px solid var(--border2); border-left: 3px solid var(--accent); border-radius: var(--r); padding: 12px 14px; margin-bottom: 14px; }
-.day-report-title { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
-.day-report-body { font-size: 0.88rem; color: var(--text); line-height: 1.5; }
 /* ── Aufklapp-Pfeil & Fokus-Modus-Details ── */
 .task-expand-btn { order: 99; margin-left: auto; flex-shrink: 0; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 7px; border: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; cursor: pointer; align-self: flex-start; }
 .task-expand-btn:hover, .task-expand-btn:active { color: var(--text); border-color: var(--border2); background: var(--surface2); }
@@ -1794,6 +1791,7 @@ function autoEscalate() {
   if (changed) save(tasks);
 }
 
+try { localStorage.removeItem('iab_dayreport_seen_v1'); } catch (e) {} // Tagesbericht entfernt (v59)
 function render() {
   autoEscalate();
   pplRefreshDatalist();
@@ -1950,7 +1948,6 @@ function renderHorizonInto(tab) {
       noTime.forEach(t => { html += taskCard(t, true); });
     }
   } else if (tab === 'today') {
-    html += dayReportHtml();
     const startedT = sorted.filter(t => t.started && (!t.recurring || t.recurring === 'none'));
     const oneShot  = sorted.filter(t => (!t.recurring || t.recurring === 'none') && !t.started);
     if (startedT.length) {
@@ -2734,42 +2731,6 @@ function notifUpdateBtn() {
   b.title = on ? 'Erinnerungen aktiv (Klick: aus)' : 'Erinnerungen aktivieren';
 }
 
-// ── TAGESBERICHT ("Dein Tag in Wahrheit") – ab 18 Uhr, 1× täglich ──
-const DAYREPORT_KEY = 'iab_dayreport_seen_v1';
-
-function dayReportData() {
-  const todays = logEntries.filter(e => e.completedAt && localDateStr(new Date(e.completedAt)) === todayStr());
-  return {
-    planned:   todays.filter(e => e.type !== 'unplanned').length,
-    unplanned: todays.filter(e => e.type === 'unplanned').length,
-    loops:     tasks.filter(t => t.started && !t.waiting).length,
-  };
-}
-
-
-function dayReportHtml() {
-  if (new Date().getHours() < 18) return '';
-  if (localStorage.getItem(DAYREPORT_KEY) === todayStr()) return '';
-  const r = dayReportData();
-  const sum = r.planned + r.unplanned;
-  const loopsTxt = r.loops
-    ? ` · <b style="color:var(--warn);">${r.loops}</b> Schleife${r.loops > 1 ? 'n' : ''} offen`
-    : ' · keine offenen Schleifen 🎉';
-  const verdict = sum > 0
-    ? 'Du hast mehr geschafft, als es sich anfühlt.'
-    : 'Heute war Pause – auch das ist okay.';
-  return `<div class="day-report">
-    <div class="day-report-title">🌙 Dein Tag in Wahrheit</div>
-    <div class="day-report-body"><b>${r.planned}</b> geplant + <b style="color:var(--warn);">${r.unplanned}</b> ungeplant erledigt${loopsTxt}<br>${verdict}</div>
-    <button class="qe-btn" onclick="dayReportDismiss()" style="margin-top:8px;">Gesehen ✓</button>
-  </div>`;
-}
-
-function dayReportDismiss() {
-  localStorage.setItem(DAYREPORT_KEY, todayStr());
-  render();
-}
-
 // ── SCHRIFTGRÖSSE (nur Aufgabenbereich, 130–175 %, pro Gerät gespeichert) ──
 // CSS-zoom auf dem Listen-Container: skaliert ausschließlich die Aufgaben,
 // Topbar und Tab-Leiste bleiben unverändert. Alte Werte (<130) migrieren auf 130.
@@ -3135,12 +3096,6 @@ function notifTick() {
   });
   // 2) Überfällig-Digest: 1× täglich ab 9 Uhr, sanft formuliert
   const od = tasks.filter(t => !t.waiting && (!t.recurring || t.recurring === 'none') && diffDays(t.due) !== null && diffDays(t.due) < 0).length;
-  // 3) Tagesbericht ab 18 Uhr
-  if (!sent['day-report'] && now.getHours() >= 18) {
-    const r = dayReportData();
-    notifShow('🌙 Dein Tag in Wahrheit', r.planned + ' geplant + ' + r.unplanned + ' ungeplant erledigt' + (r.loops ? ', ' + r.loops + ' Schleife' + (r.loops > 1 ? 'n' : '') + ' offen' : '') + '.');
-    notifMarkSent('day-report');
-  }
   if (od > 0 && !sent['overdue-digest'] && now.getHours() >= 9) {
     notifShow('📋 ' + od + ' überfällige Aufgabe' + (od > 1 ? 'n' : ''), 'Kein Stress – nimm dir nur die kleinste zuerst vor.');
     notifMarkSent('overdue-digest');

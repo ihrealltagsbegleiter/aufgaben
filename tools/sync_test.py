@@ -16,7 +16,7 @@ def T(id, title, **kw):
 
 class DB:
     def __init__(self):
-        self.t = {"tasks": {}, "projects": {}, "done_log": {}, "log": {}, "ideas": {}}
+        self.t = {"tasks": {}, "projects": {}, "done_log": {}, "log": {}, "ideas": {}, "notes": {}}
         self.fail = set()      # Tabellen, deren POST fehlschlägt (Gerät „offline“/Serverfehler)
         self.posts = []        # (tabelle, [ids])
         self.dup_error = False
@@ -331,6 +331,49 @@ async def main(port):
             await A.click("#undo-btn"); await A.wait_for_timeout(1300)
             w = await A.evaluate("tasks.find(t=>t.id==='W1')")
             check(w["waiting"] and w["waitingFor"] == "Amt" and w["waitingNote"] == "Antrag" and w["waitingDue"] == "2099-02-02", "Rückgängig nach „Rückmeldung da“ stellt alle Warte-Angaben wieder her")
+
+        # ── 14) Notizen: zwei Geräte, Löschen, Offline, Bearbeiten nicht überschreiben ──
+        if await A.evaluate("typeof noteNew === 'function'"):
+            dbN = DB()
+            dbN.put("projects", {"id": "P1", "name": "Lohnabrechnung", "color": "#c8a96e", "status": "active"})
+            NA = await device(dbN); NB = await device(dbN)
+            await NA.evaluate("switchTab('notes')"); await NA.wait_for_timeout(150)
+            await NA.click(".note-filters .idea-save"); await NA.wait_for_timeout(150)
+            await NA.fill("#note-ed-title", "Gespräch Steuerberater")
+            await NA.fill("#note-ed-text", "Lexware Lohnart 43 klären\nFrist 10.12."); await NA.wait_for_timeout(900)
+            nid = await NA.evaluate("noteEditingId")
+            check(dbN.t["notes"].get(nid, {}).get("data", {}).get("text", "").startswith("Lexware"), "Notiz wird beim Tippen synchronisiert")
+            await reload(NB); await NB.evaluate("switchTab('notes')"); await NB.wait_for_timeout(200)
+            check("Gespräch Steuerberater" in await NB.evaluate("document.getElementById('task-list').textContent"), "Notiz erscheint auf dem zweiten Gerät")
+            # B bearbeitet älteren Stand nicht über A hinweg: A tippt weiter, Sync auf A darf die offene Notiz nicht ersetzen
+            dbN.put("notes", dict(dbN.t["notes"][nid]["data"], text="ALTER STAND", updatedAt="2020-01-01T00:00:00Z"))
+            await NA.evaluate("manualSync()"); await NA.wait_for_timeout(1200)
+            check((await NA.evaluate("document.getElementById('note-ed-text').value")).startswith("Lexware") and dbN.t["notes"][nid]["data"]["text"].startswith("Lexware"),
+                  "Älterer Stand aus der Cloud überschreibt die neuere Notiz nicht")
+            await NA.click(".note-ed-top .qe-btn"); await NA.wait_for_timeout(150)
+            # Offline anlegen → beim Reconnect hochladen
+            dbN.fail.add("notes")
+            await NA.evaluate("noteNew()"); await NA.fill("#note-ed-text", "Offline-Notiz Kassenprüfung"); await NA.wait_for_timeout(900)
+            off_id = await NA.evaluate("noteEditingId")
+            await NA.evaluate("noteClose()")
+            check(off_id not in dbN.t["notes"], "Offline: Notiz noch nicht in der Cloud")
+            dbN.fail.discard("notes")
+            await NA.evaluate("manualSync()"); await NA.wait_for_timeout(1200)
+            check(off_id in dbN.t["notes"], "Nach Reconnect: Offline-Notiz hochgeladen")
+            # Löschen auf B → verschwindet auf A und kommt nicht zurück
+            await reload(NB); await NB.evaluate(f"switchTab('notes'); noteDelete('{nid}')"); await NB.wait_for_timeout(1200)
+            check(dbN.t["notes"][nid]["data"].get("deleted") is True, "Löschen lädt Lösch-Marker hoch")
+            await NA.evaluate("manualSync()"); await NA.wait_for_timeout(1200)
+            check(not await NA.evaluate(f"activeNotes().some(n=>n.id==='{nid}')") and dbN.t["notes"][nid]["data"].get("deleted") is True,
+                  "Gelöschte Notiz verschwindet auf anderem Gerät und lebt nicht wieder auf")
+            # Leere Notiz wird verworfen
+            await NA.evaluate("noteNew()"); await NA.wait_for_timeout(100); await NA.evaluate("switchTab('today')"); await NA.wait_for_timeout(900)
+            check(await NA.evaluate("activeNotes().every(n => (n.title||'').trim() || (n.text||'').trim())"), "Leere Notiz wird beim Verlassen verworfen")
+            # Fehlende Tabelle (älteres Backend) bricht Aufgaben-Sync nicht
+            db404 = DB(); del db404.t["notes"]; db404.put("tasks", T("TX", "Aufgabe trotz fehlender Notiz-Tabelle"))
+            NC = await device(db404)
+            check(await NC.evaluate("tasks.some(t=>t.id==='TX')"), "Ohne Notiz-Tabelle laden Aufgaben trotzdem")
+            await NA.context.close(); await NB.context.close(); await NC.context.close()
 
         check(not errs, "Keine JavaScript-Fehler" + (f": {errs}" if errs else ""))
         await b.close()

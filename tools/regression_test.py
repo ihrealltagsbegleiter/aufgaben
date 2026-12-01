@@ -436,6 +436,145 @@ async def main(port):
             check(TASK_DB["TW"]["data"].get("people") == [{"name": "Jane", "role": "delegate"}], "Personen werden mit der Aufgabe synchronisiert")
             await pg.evaluate("switchTab('today')")
 
+        # Fokus-Modus streng: nur Titel + Personen (v60)
+        await pg.evaluate("""tasks.push({id:'TFO',title:'Fokus-Test',horizon:'today',recurring:'none',projectId:'P1',eisen:1,created:todayStr(),people:[{name:'Christopher',role:'discuss'}]});
+            tasks.push({id:'TFS',title:'Fokus angefangen',horizon:'today',recurring:'none',started:true,startedAt:new Date().toISOString(),created:todayStr()}); save(tasks); clearAllFilters(); expandedIds.clear(); if (!focusMode) toggleFocusMode(); switchTab('today');""")
+        await pg.wait_for_timeout(200)
+        vis = await pg.evaluate("""(() => { const v = el => !!el && getComputedStyle(el).display !== 'none' && el.offsetParent !== null;
+            const c = document.getElementById('card-TFO'), s = document.getElementById('card-TFS');
+            return { meta: v(c.querySelector('.task-meta')), people: v(c.querySelector('.task-people')), title: v(c.querySelector('.task-title')),
+              sel: v(document.querySelector('.sel-toolbar')), badge: v(document.getElementById('badge-today')),
+              started: getComputedStyle(s).borderLeftStyle }; })()""")
+        check(vis == {"meta": False, "people": True, "title": True, "sel": False, "badge": False, "started": "none"},
+              f"Fokus-Modus: nur Titel + Personen, keine Markierungen/Badges/Auswahlleiste ({vis})")
+        await pg.click("#card-TFO .task-expand-btn"); await pg.wait_for_timeout(150)
+        check(await pg.evaluate("[...document.querySelectorAll('#card-TFO .qe-panel')].some(e=>getComputedStyle(e).display!=='none') && getComputedStyle(document.querySelector('#card-TFO .task-actions')).display!=='none'"),
+              "Fokus-Modus: aufgeklappte Karte zeigt weiterhin alle Infos")
+        await pg.click("#card-TFO .task-expand-btn"); await pg.wait_for_timeout(100)
+        await pg.evaluate("toggleFocusMode()"); await pg.wait_for_timeout(150)
+        vis2 = await pg.evaluate("""(() => { const v = el => !!el && getComputedStyle(el).display !== 'none';
+            return { meta: v(document.querySelector('#card-TFO .task-meta')), sel: v(document.querySelector('.sel-toolbar')), badge: v(document.getElementById('badge-today')) }; })()""")
+        check(vis2 == {"meta": True, "sel": True, "badge": True}, f"Ohne Fokus-Modus alles wie bisher ({vis2})")
+        await pg.evaluate("tasks.push({id:'TWQ',title:'Wartet Fokus',horizon:'today',recurring:'none',waiting:true,waitingFor:'Jane',waitingSince:todayStr(),created:todayStr()}); save(tasks); clearAllFilters(); toggleFocusMode(); switchTab('waiting')"); await pg.wait_for_timeout(150)
+        check(await pg.evaluate("(e=>!!e && getComputedStyle(e).display!=='none')(document.querySelector('#card-TWQ .wq-row'))"),
+              "Fokus-Modus: in „Warten“ bleiben die Knöpfe „Rückmeldung da“/„+3 Tage“ sichtbar")
+
+        # Routinen: in „Heute“ ausblendbar; „Regelmäßig“ zeigt auch künftige (v60)
+        if await pg.evaluate("typeof toggleRoutinesToday === 'function'"):
+            await pg.evaluate("""(() => { const add = (id, title, rec, off, extra) => { const d = new Date(); d.setDate(d.getDate() + off);
+                tasks.push(Object.assign({ id, title, horizon: 'today', recurring: rec, due: localDateStr(d), created: todayStr() }, extra || {})); };
+              add('RA', 'Routine morgen', 'daily', 1); add('RB', 'Routine in 5 Tagen', 'weekly', 5, { due_time: '09:00' });
+              add('RC', 'Routine heute', 'daily', 0); add('RD', 'Routine 14-tägig', 'custom', 9, { recurDays: 14 });
+              save(tasks); clearAllFilters(); localStorage.removeItem('iab_hide_routines_today_v1'); switchTab('today'); })()""")
+            await pg.wait_for_timeout(200)
+            on = await pg.evaluate("[!!document.getElementById('card-RC'), +document.getElementById('badge-today').textContent]")
+            await pg.click(".routines-toggle"); await pg.wait_for_timeout(200)
+            off = await pg.evaluate("[!!document.getElementById('card-RC'), +document.getElementById('badge-today').textContent, document.querySelector('.routines-toggle').textContent]")
+            nroutines = await pg.evaluate("getTabTasks('today').filter(t=>t.recurring&&t.recurring!=='none').length")
+            check(on[0] and not off[0] and off[1] == on[1] - nroutines and "anzeigen" in off[2],
+                  f"Heute: Routinen per Tipp ausblendbar, Zähler ohne Routinen ({on} → {off})")
+            await pg.reload(); await pg.wait_for_timeout(2500); await pg.evaluate("switchTab('today')"); await pg.wait_for_timeout(200)
+            check(not await pg.evaluate("!!document.getElementById('card-RC')"), "Ausblenden bleibt nach Neustart erhalten")
+            await pg.click(".routines-toggle"); await pg.wait_for_timeout(200)
+            check(await pg.evaluate("!!document.getElementById('card-RC')"), "Routinen wieder einblendbar")
+            await pg.click(".routines-toggle"); await pg.wait_for_timeout(100)
+            await pg.evaluate("switchTab('recurring')"); await pg.wait_for_timeout(200)
+            order = await pg.evaluate("""[...document.querySelectorAll('#task-list .recur-upcoming-head ~ *')].map(e => e.classList.contains('recur-day-label') ? 'L:' + e.textContent.split(' · ')[0] : e.id).filter(x=>x)""")
+            due_now = await pg.evaluate("!!document.getElementById('card-RC') && [...document.querySelectorAll('#task-list .task-card')].findIndex(c=>c.id==='card-RC') < [...document.querySelectorAll('#task-list .task-card')].findIndex(c=>c.id==='card-RA')")
+            check(order[:2] == ["L:Morgen", "card-RA"] and order.index("card-RB") < order.index("card-RD") and "card-RC" not in order and due_now,
+                  f"Regelmäßig: heute fällige oben, darunter „Demnächst“ nach Datum ({order})")
+            check(int(await pg.evaluate("document.getElementById('badge-recurring').textContent")) == await pg.evaluate("getTabTasks('recurring').length"),
+                  "Zähler „Regelmäßig“ zählt weiter nur heute Fällige")
+            await pg.click("#card-RB .task-expand-btn"); await pg.wait_for_timeout(150)
+            await pg.click("#card-RB .task-action-btn:has-text('Bearbeiten')"); await pg.wait_for_timeout(250)
+            m = await pg.evaluate("[document.getElementById('f-title').value, document.querySelector('#recur-pills .pill.selected')?.dataset.val]")
+            check(m == ["Routine in 5 Tagen", "weekly"], f"Künftige Routine lässt sich bearbeiten ({m})")
+            await pg.evaluate("closeModal()")
+            await pg.evaluate("tasks = tasks.filter(t => !(t.recurring && t.recurring !== 'none' && isRecurringDueToday(t)) || ['RA','RB','RD'].includes(t.id)); save(tasks); switchTab('recurring')")
+            await pg.wait_for_timeout(200)
+            txt = await pg.evaluate("document.getElementById('task-list').textContent")
+            check("Heute nichts fällig" in txt and "Demnächst" in txt, "Nichts heute fällig: Vorschau trotzdem sichtbar")
+
+        # Notizen (v61)
+        if await pg.evaluate("typeof noteNew === 'function'"):
+            await pg.evaluate("clearAllFilters(); switchTab('notes')"); await pg.wait_for_timeout(150)
+            check("Noch keine Notizen" in await pg.evaluate("document.getElementById('task-list').textContent"), "Notizen-Tab: leerer Zustand mit Erklärung")
+            await pg.click("#fab"); await pg.wait_for_timeout(150)
+            check(await pg.evaluate("!!document.getElementById('note-editor') && document.activeElement.id === 'note-ed-text'") and not await pg.evaluate("quickOpen"),
+                  "+ im Notizen-Tab öffnet neue Notiz, Cursor im Textfeld")
+            await pg.keyboard.type("Telefonat mit Krankenkasse\nRückruf bis Freitag, Ansprechpartnerin Frau Weber")
+            await pg.wait_for_timeout(100)
+            await pg.fill("#note-ed-person", "Jane"); await pg.keyboard.press("Enter"); await pg.wait_for_timeout(150)
+            check(await pg.evaluate("document.activeElement.id") == "note-ed-person", "Nach Person hinzufügen bleibt Cursor im Namensfeld")
+            await pg.select_option(".note-ed-row select", "P1"); await pg.wait_for_timeout(150)
+            n1 = await pg.evaluate("notes.find(n=>n.id===noteEditingId)")
+            check(n1["text"].startswith("Telefonat") and n1["people"] == ["Jane"] and n1["projectId"] == "P1", f"Text, Person und Projekt gespeichert ({n1['people']}, {n1['projectId']})")
+            await pg.wait_for_timeout(900)
+            check(any(tbl == "notes" for tbl, _ in posts), "Notiz wird nach Supabase (Tabelle notes) synchronisiert")
+            await pg.click(".note-ed-top .qe-btn"); await pg.wait_for_timeout(150)
+            await pg.evaluate("""(() => { const mk = (id, title, text, extra) => notes.push(Object.assign({ id, title, text, people: [], projectId: null, created: '2026-11-20T10:00:00Z', updatedAt: '2026-11-2' + id.slice(-1) + 'T10:00:00Z' }, extra || {}));
+              mk('NA1', 'Besprechung Dienstplan', 'Wochenenddienste <b>neu</b> verteilen & prüfen', { people: ['Dirk'] });
+              mk('NA2', '', 'Zugangsdaten Lexware liegen im Tresor', { pinned: true });
+              mk('NA3', 'Gelöscht', 'Krankenkasse alt', { deleted: true });
+              saveNotes(); renderList(); })()""")
+            await pg.wait_for_timeout(150)
+            order = await pg.evaluate("[...document.querySelectorAll('#notes-list .note-card')].map(c=>c.id)")
+            check(order[0] == "note-NA2" and "note-NA3" not in order and len(order) == 3, f"Angeheftete zuerst, gelöschte unsichtbar ({order})")
+            check((await pg.evaluate("document.querySelector('#note-NA2 .note-card-title').textContent")).startswith("📌 Zugangsdaten Lexware"), "Ohne Titel: erste Zeile wird Titel")
+            await pg.fill("#note-search", "krankenkasse freitag"); await pg.wait_for_timeout(150)
+            order = await pg.evaluate("[...document.querySelectorAll('#notes-list .note-card')].map(c=>c.id)")
+            check(len(order) == 1 and await pg.evaluate("document.activeElement.id") == "note-search", f"Suche: alle Wörter müssen vorkommen, Fokus bleibt im Suchfeld ({order})")
+            check(await pg.evaluate("document.querySelectorAll('#notes-list mark').length") >= 1, "Treffer werden markiert")
+            await pg.fill("#note-search", "neu"); await pg.wait_for_timeout(150)
+            snip = await pg.evaluate("document.querySelector('#note-NA1 .note-snippet').innerHTML")
+            check("&lt;b&gt;" in snip and "<b>" not in snip, "HTML im Notiztext wird nicht ausgeführt")
+            await pg.fill("#note-search", "jane"); await pg.wait_for_timeout(150)
+            check(await pg.evaluate("[...document.querySelectorAll('#notes-list .note-card')].length") == 1, "Suche findet über Personennamen")
+            await pg.fill("#note-search", "")
+            await pg.select_option(".note-filters select >> nth=0", "Dirk"); await pg.wait_for_timeout(150)
+            check(await pg.evaluate("[...document.querySelectorAll('#notes-list .note-card')].map(c=>c.id)") == ["note-NA1"], "Filter nach Person")
+            await pg.select_option(".note-filters select >> nth=0", ""); await pg.wait_for_timeout(100)
+            # Globale Suche
+            await pg.evaluate("openSearch()"); await pg.fill("#search-input", "tresor"); await pg.wait_for_timeout(300)
+            check("Zugangsdaten Lexware" in await pg.evaluate("document.getElementById('search-results').textContent"), "Globale Suche findet Notizen")
+            await pg.click(".search-result-note"); await pg.wait_for_timeout(200)
+            check(await pg.evaluate("currentTab === 'notes' && noteEditingId === 'NA2'"), "Tipp auf Treffer öffnet die Notiz")
+            # Umwandeln
+            await pg.click(".note-ed-actions .qe-btn:has-text('→ Aufgabe')"); await pg.wait_for_timeout(200)
+            t = await pg.evaluate("tasks.filter(t=>t.noteRef==='NA2').pop()")
+            check(t and t["title"] == "Zugangsdaten Lexware liegen im Tresor" and t["horizon"] is None and await pg.evaluate("activeNotes().some(n=>n.id==='NA2')"),
+                  "Notiz → Aufgabe im Eingang, Notiz bleibt")
+            await pg.evaluate("noteOpen('NA1')"); await pg.wait_for_timeout(150)
+            await pg.click(".note-ed-actions .qe-btn:has-text('→ Aufgabe')"); await pg.wait_for_timeout(200)
+            t2 = await pg.evaluate("tasks.filter(t=>t.noteRef==='NA1').pop()")
+            check(t2["title"] == "Besprechung Dienstplan" and t2["note"].startswith("Wochenenddienste") and t2["people"] == [{"name": "Dirk", "role": "discuss"}],
+                  "Mit Titel: Titel → Aufgabe, Text → Notiz, Person → Besprechen")
+            n0 = await pg.evaluate("activeIdeas().length")
+            await pg.click(".note-ed-actions .qe-btn:has-text('→ Idee')"); await pg.wait_for_timeout(200)
+            check(await pg.evaluate("activeIdeas().length") == n0 + 1, "Notiz → Idee")
+            await pg.evaluate(f"switchTab('inbox')"); await pg.wait_for_timeout(150)
+            await pg.click(f"#card-{t2['id']} .task-expand-btn"); await pg.wait_for_timeout(150)
+            await pg.click(f"#card-{t2['id']} .task-action-btn:has-text('Zur Notiz')"); await pg.wait_for_timeout(200)
+            check(await pg.evaluate("currentTab === 'notes' && noteEditingId === 'NA1'"), "Aufgabe verweist zurück auf die Notiz")
+            # Personen-Ansicht zeigt Notizen
+            await pg.evaluate("openPerson('Dirk')"); await pg.wait_for_timeout(200)
+            check("Besprechung Dienstplan" in await pg.evaluate("document.getElementById('task-list').textContent")
+                  and await pg.evaluate("[...document.querySelectorAll('#task-list .section-label')].some(e=>e.textContent.startsWith('📝 Notizen'))"),
+                  "Personen-Ansicht listet Notizen mit dieser Person")
+            # Anheften, Löschen, leere Notiz
+            await pg.evaluate("noteOpen('NA1')"); await pg.wait_for_timeout(150)
+            await pg.click(".note-ed-actions .qe-btn:has-text('Anheften')"); await pg.wait_for_timeout(150)
+            check(await pg.evaluate("notes.find(n=>n.id==='NA1').pinned"), "Notiz anheften")
+            await pg.click(".note-ed-actions .idea-del"); await pg.wait_for_timeout(200)
+            check(await pg.evaluate("notes.find(n=>n.id==='NA1').deleted === true && noteEditingId === null"), "Notiz löschen (mit Rückfrage)")
+            cnt = await pg.evaluate("notes.length")
+            await pg.click(".note-filters .idea-save"); await pg.wait_for_timeout(100)
+            await pg.click(".note-ed-top .qe-btn"); await pg.wait_for_timeout(150)
+            check(await pg.evaluate("notes.length") == cnt, "Leere neue Notiz wird beim Schließen verworfen")
+            await pg.screenshot(path="/tmp/notes_list.png")
+            await pg.evaluate("noteOpen('NA2')"); await pg.wait_for_timeout(150); await pg.screenshot(path="/tmp/notes_edit.png")
+            await pg.evaluate("noteClose(); switchTab('today')")
+
         # Filter, Suche, Protokoll, Tagesbericht
         await pg.evaluate("toggleFilterPanel({stopPropagation(){}})"); await pg.wait_for_timeout(150); await scan("Filter")
         await pg.evaluate("toggleFilter('eisen','1')"); await pg.wait_for_timeout(100)

@@ -793,7 +793,8 @@ input[type=number] { max-width: 80px; text-align: center; }
 .focus-mode .ni-badge { display: none !important; }
 .focus-mode .task-card:not(.expanded).is-started,
 .focus-mode .task-card:not(.expanded).wait-overdue { border-left: none; background: transparent; }
-.focus-mode .task-card:not(.expanded) .urgency-dot { display: none !important; }
+.focus-mode .task-card:not(.expanded) .urgency-dot,
+.focus-mode .task-card:not(.expanded) .task-people { display: none !important; }
 .focus-mode .task-card:not(.expanded) .task-expand-btn { opacity: .3; border-color: transparent; background: transparent; }
 .focus-mode .task-card:not(.expanded):hover .task-expand-btn { opacity: .8; }
 /* ── Notizen ── */
@@ -2204,7 +2205,7 @@ function taskCard(task, isRecurring = false) {
         </div>
         ${note}
         ${waitInfo}
-        ${!expanded && taskPeople(task).length ? `<div class="task-people">${peopleTagsHtml(task)}</div>` : ''}
+        ${taskPeople(task).length && !(expanded && currentTab === 'inbox' && !task.waiting) ? `<div class="task-people">${peopleTagsHtml(task)}</div>` : ''}
         ${task.waiting && currentTab === 'waiting' ? `<div class="wq-row">
           <button class="qe-btn wq-done" onclick="waitFeedback('${task.id}',event)" title="Rückmeldung ist da – zurück in den Zeitraum">✓ Rückmeldung da</button>
           <button class="qe-btn" onclick="waitSnooze('${task.id}',3,event)" title="In 3 Tagen erneut nachhaken – bleibt in Warten">+3 Tage</button>

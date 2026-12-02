@@ -828,6 +828,11 @@ input[type=number] { max-width: 80px; text-align: center; }
 .routines-toggle { cursor: pointer; user-select: none; }
 .routines-toggle:hover .section-label { color: var(--text); }
 .recur-day-label { font-size: 0.7rem; color: var(--muted); margin: 10px 0 3px 2px; letter-spacing: .03em; }
+/* ── Wo ── */
+.tag-place { color: #6ab0ff; border-color: #6ab0ff; }
+.ppl-chip.ppl-place { border-color: #6ab0ff; }
+.ppl-chip.ppl-place .ppl-chip-role { color: #6ab0ff; padding: 3px 4px 3px 8px; }
+.handoff-btn { color: var(--warn) !important; border-color: var(--warn) !important; }
 /* ── Personen ── */
 .task-people { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .task-people .tag { font-size: 0.62rem; padding: 1px 7px; }
@@ -1163,6 +1168,11 @@ body.light-mode .quick-alt-btn.sel { background: rgba(26,127,55,.08); }
           transition:all 0.15s;
         " title="Neues Projekt anlegen">+ Projekt</button>
       </div>
+    </div>
+
+    <div class="field">
+      <label>📍 Wo erledigen <span style="color:var(--muted);font-size:0.68rem;font-weight:300;">– Ort oder System, z. B. Lexware, Büro</span></label>
+      <div id="f-places-box"></div>
     </div>
 
     <div class="field">
@@ -1901,6 +1911,7 @@ function autoEscalate() {
 
 try { localStorage.removeItem('iab_dayreport_seen_v1'); } catch (e) {} // Tagesbericht entfernt (v59)
 function render() {
+  migratePlaces();
   autoEscalate();
   pplRefreshDatalist();
   updateBadges();
@@ -2164,7 +2175,8 @@ function taskCard(task, isRecurring = false) {
 
     const waitBtn = task.waiting
       ? `<button class="task-action-btn" style="color:var(--accent2);border-color:var(--accent2);" onclick="unWaitTask('${tid}',event)">▶ Reaktivieren</button><button class="task-action-btn" onclick="openWaitModal('${tid}',event)">⏳ Warten bearbeiten</button>`
-      : `<button class="task-action-btn" onclick="openWaitModal('${tid}',event)">⏳ Warten auf…</button>`;
+      : (delegatesOf(task).length ? `<button class="task-action-btn handoff-btn" onclick="handOff('${tid}',event)">⏳ An ${escHtml(delegatesOf(task).join(', '))} abgegeben</button>` : '')
+        + `<button class="task-action-btn" onclick="openWaitModal('${tid}',event)">⏳ Warten auf…</button>`;
 
 
     actions = `
@@ -2205,7 +2217,7 @@ function taskCard(task, isRecurring = false) {
         </div>
         ${note}
         ${waitInfo}
-        ${taskPeople(task).length && !(expanded && currentTab === 'inbox' && !task.waiting) ? `<div class="task-people">${peopleTagsHtml(task)}</div>` : ''}
+        ${(taskPeople(task).length || taskPlaces(task).length) && !(expanded && currentTab === 'inbox' && !task.waiting) ? `<div class="task-people">${placeTagsHtml(task)}${peopleTagsHtml(task)}</div>` : ''}
         ${task.waiting && currentTab === 'waiting' ? `<div class="wq-row">
           <button class="qe-btn wq-done" onclick="waitFeedback('${task.id}',event)" title="Rückmeldung ist da – zurück in den Zeitraum">✓ Rückmeldung da</button>
           <button class="qe-btn" onclick="waitSnooze('${task.id}',3,event)" title="In 3 Tagen erneut nachhaken – bleibt in Warten">+3 Tage</button>
@@ -2253,6 +2265,93 @@ function pplListAdd(list, name, role) {
   if (ex) ex.role = role; else list.push({ name, role });
   return list;
 }
+// ── WO: Ort/System, in dem die Aufgabe erledigt wird (task.places = ['Lexware', …]) ──
+const PLACE_DEFAULTS = ['Lexware', 'Lohnabrechnung', 'Arbeitszeitkonto', 'Büro'];
+function taskPlaces(t) { return Array.isArray(t.places) ? t.places.map(normName).filter(Boolean) : []; }
+function knownPlaces() {
+  const m = new Map();
+  const bump = (n, c) => { const k = normName(n).toLocaleLowerCase('de'); const e = m.get(k) || { name: normName(n), count: 0 }; e.count += c; m.set(k, e); };
+  PLACE_DEFAULTS.forEach(n => bump(n, 0));
+  tasks.forEach(t => taskPlaces(t).forEach(n => bump(n, 1)));
+  return [...m.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'de'));
+}
+// Einmalig: bisherige 💬-Einträge, die eigentlich Orte/Systeme sind, nach „Wo“ verschieben (idempotent)
+function migratePlaces() {
+  const isPlace = n => PLACE_DEFAULTS.some(p => samePerson(p, n));
+  let changed = false;
+  tasks.forEach(t => {
+    const ps = taskPeople(t);
+    const mv = ps.filter(p => isPlace(p.name));
+    if (!mv.length) return;
+    t.people = ps.filter(p => !isPlace(p.name));
+    const pl = taskPlaces(t);
+    mv.forEach(p => { const canon = PLACE_DEFAULTS.find(d => samePerson(d, p.name)); if (!pl.some(x => samePerson(x, canon))) pl.push(canon); });
+    t.places = pl;
+    t.updatedAt = new Date().toISOString();
+    changed = true;
+  });
+  if (changed) save(tasks);
+  return changed;
+}
+function placeTagsHtml(task) {
+  return taskPlaces(task).map(n =>
+    `<span class="tag tag-place tag-clickable" title="Erledigen in ${escHtml(n)} – alle Aufgaben dort" onclick="openPlace(${attrJs(n)},event)">📍 ${escHtml(n)}</span>`).join('');
+}
+function placesEditorHtml(ctx) {
+  const list = ctx === '__modal__' ? fPlaces : taskPlaces(tasks.find(t => t.id === ctx) || {});
+  const c = attrJs(ctx);
+  const chips = list.map((n, i) => `<span class="ppl-chip ppl-place"><span class="ppl-chip-role">📍 ${escHtml(n)}</span><button class="ppl-chip-x" title="Entfernen" onclick="plRemove(${c},${i},event)">✕</button></span>`).join('');
+  const have = new Set(list.map(n => n.toLocaleLowerCase('de')));
+  const sugg = knownPlaces().filter(p => !have.has(p.name.toLocaleLowerCase('de'))).slice(0, 8)
+    .map(p => `<button class="ppl-sugg" onclick="plAdd(${c},${attrJs(p.name)},event)">+ ${escHtml(p.name)}</button>`).join('');
+  return `<div class="ppl-editor pl-editor">
+    ${chips ? `<div class="ppl-chips">${chips}</div>` : ''}
+    ${sugg ? `<div class="ppl-suggs">${sugg}</div>` : ''}
+    <div class="qe-row ppl-add-row"><input type="text" class="qe-date ppl-input pl-input" list="pl-datalist" placeholder="Anderer Ort / anderes System…" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();plAdd(${c},this.value,event);}"/>
+      <button class="qe-btn ppl-add-btn" onclick="plAdd(${c},this.previousElementSibling.value,event)">+</button></div>
+  </div>`;
+}
+let fPlaces = [];
+function plTarget(ctx) {
+  if (ctx === '__modal__') return fPlaces;
+  const t = tasks.find(x => x.id === ctx); if (!t) return null;
+  t.places = taskPlaces(t); return t.places;
+}
+function plRerender(ctx, focusInput) {
+  pplRefreshDatalist();
+  if (ctx === '__modal__') { const box = document.getElementById('f-places-box'); if (box) box.innerHTML = placesEditorHtml('__modal__'); }
+  else { save(tasks); render(); }
+  if (focusInput) setTimeout(() => document.querySelector(ctx === '__modal__' ? '#f-places-box .pl-input' : `#card-${ctx} .pl-input`)?.focus(), 0);
+}
+function plAdd(ctx, name, e) {
+  if (e) e.stopPropagation();
+  if (!normName(name)) { showToast('⚠️ Bitte einen Ort oder ein System eingeben'); return; }
+  const l = plTarget(ctx); if (!l) return;
+  if (!l.some(x => samePerson(x, name))) l.push(normName(name));
+  plRerender(ctx, !!(e && e.target && e.target.classList && (e.target.classList.contains('pl-input') || e.target.classList.contains('ppl-add-btn'))));
+}
+function plRemove(ctx, i, e) {
+  if (e) e.stopPropagation();
+  const l = plTarget(ctx); if (!l) return;
+  l.splice(i, 1); plRerender(ctx);
+}
+// Delegiert → Warten mit einem Tipp
+function delegatesOf(t) { return taskPeople(t).filter(p => p.role === 'delegate').map(p => p.name); }
+function handOff(id, e) {
+  if (e) e.stopPropagation();
+  const t = tasks.find(x => x.id === id); if (!t) return;
+  const who = delegatesOf(t); if (!who.length) return;
+  const prevFields = waitPrev(t);
+  const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + 3);
+  t.waiting = true;
+  t.waitingFor = who.join(', ');
+  t.waitingDue = localDateStr(d);
+  if (!t.waitingSince) t.waitingSince = todayStr();
+  expandedIds.delete(id);
+  save(tasks); render();
+  offerUndo(`⏳ An ${who.join(', ')} abgegeben – nachhaken am ${t.waitingDue.split('-').reverse().join('.')}`, { kind: 'wait', id, prevFields });
+}
+
 function peopleTagsHtml(task) {
   return taskPeople(task).map(p => {
     const r = PEOPLE_ROLES[p.role] || PEOPLE_ROLES.discuss;
@@ -2284,6 +2383,9 @@ function pplRefreshDatalist() {
   let dl = document.getElementById('ppl-datalist');
   if (!dl) { dl = document.createElement('datalist'); dl.id = 'ppl-datalist'; document.body.appendChild(dl); }
   dl.innerHTML = knownPeople().map(p => `<option value="${escHtml(p.name)}"></option>`).join('');
+  let dl2 = document.getElementById('pl-datalist');
+  if (!dl2) { dl2 = document.createElement('datalist'); dl2.id = 'pl-datalist'; document.body.appendChild(dl2); }
+  dl2.innerHTML = knownPlaces().map(p => `<option value="${escHtml(p.name)}"></option>`).join('');
 }
 function pplRerender(ctx, focusInput) {
   pplRefreshDatalist();
@@ -2295,7 +2397,7 @@ function pplRerender(ctx, focusInput) {
     render();
   }
   if (focusInput) {
-    const sel = ctx === '__modal__' ? '#f-people-box .ppl-input' : `#card-${ctx} .ppl-input`;
+    const sel = ctx === '__modal__' ? '#f-people-box .ppl-input' : `#card-${ctx} .ppl-input:not(.pl-input)`;
     setTimeout(() => document.querySelector(sel)?.focus(), 0);
   }
 }
@@ -2332,14 +2434,44 @@ function pplSetAddRole(role, e) {
 }
 
 // Personen-Ansicht: alle offenen Aufgaben mit einer Person, tab-übergreifend
+let personKind = 'person';
+function openPlace(name, e) {
+  if (e) e.stopPropagation();
+  if (currentTab !== 'person') personReturnTab = currentTab;
+  personKind = 'place';
+  currentPerson = normName(name);
+  switchTab('person');
+}
 function openPerson(name, e) {
   if (e) e.stopPropagation();
+  personKind = 'person';
   if (currentTab !== 'person') personReturnTab = currentTab;
   currentPerson = normName(name);
   switchTab('person');
 }
 function closePerson() { switchTab(personReturnTab || 'inbox'); }
+function renderPlaceTab() {
+  const list = document.getElementById('task-list');
+  const subnav = document.getElementById('subnav');
+  const all = knownPlaces().filter(p => p.count > 0);
+  if (!currentPerson && all.length) currentPerson = all[0].name;
+  const pills = all.map(p => `<span class="filter-pill${samePerson(p.name, currentPerson)?' active':''}" onclick="openPlace(${attrJs(p.name)})">📍 ${escHtml(p.name)} <span style="opacity:.6">${p.count}</span></span>`).join('');
+  if (subnav) subnav.innerHTML = `<div class="person-head"><button class="qe-btn" onclick="closePerson()">← Zurück</button><span class="person-title">📍 Wo erledigen</span></div><div class="filter-pills person-pills">${pills || '<span style="color:var(--muted);font-size:0.8rem;">Noch keine Orte an Aufgaben gehängt.</span>'}</div>`;
+  const items = applySortOrder(tasks.filter(t => !t.waiting && taskPlaces(t).some(n => samePerson(n, currentPerson))));
+  const waiting = applySortOrder(tasks.filter(t => t.waiting && taskPlaces(t).some(n => samePerson(n, currentPerson))));
+  let html = '';
+  if (items.length) {
+    html += `<div class="section-header"><span class="section-label">📍 In ${escHtml(currentPerson || '')} zu erledigen (${items.length})</span><div class="section-line"></div></div>`;
+    items.forEach(t => { html += taskCard(t, t.recurring && t.recurring !== 'none'); });
+  }
+  if (waiting.length) {
+    html += `<div class="section-header"><span class="section-label">⏳ Wartet (${waiting.length})</span><div class="section-line"></div></div>`;
+    waiting.forEach(t => { html += taskCard(t, false); });
+  }
+  list.innerHTML = html || `<div class="empty"><div class="empty-icon">📍</div><div class="empty-text">Keine offenen Aufgaben in ${escHtml(currentPerson || '')}.</div></div>`;
+}
 function renderPersonTab() {
+  if (personKind === 'place') { renderPlaceTab(); return; }
   const list = document.getElementById('task-list');
   const subnav = document.getElementById('subnav');
   const all = knownPeople();
@@ -2631,6 +2763,10 @@ function inboxFullPanel(task) {
       <div class="qe-row"><select class="qe-date inbox-proj" onchange="qeSetField('${tid}','projectId',this.value||null,event)">${projOpts}</select></div>
     </div>
     <div class="qe-panel open qe-compact">
+      <div class="qe-label">📍 Wo erledigen</div>
+      ${placesEditorHtml(tid)}
+    </div>
+    <div class="qe-panel open qe-compact">
       <div class="qe-label">Personen</div>
       ${peopleEditorHtml(tid)}
     </div>
@@ -2674,7 +2810,9 @@ function inboxDone(id, e) {
   if (e) e.stopPropagation();
   const ta = document.querySelector(`#card-${id} .inbox-note`);
   if (ta) inboxSetNote(id, ta.value);
-  const pn = document.querySelector(`#card-${id} .ppl-input`);
+  const pln = document.querySelector(`#card-${id} .pl-input`);
+  if (pln && normName(pln.value)) { const l = plTarget(id); if (l && !l.some(x => samePerson(x, pln.value))) { l.push(normName(pln.value)); save(tasks); } }
+  const pn = document.querySelector(`#card-${id} .ppl-input:not(.pl-input)`);
   if (pn && normName(pn.value)) { const l = pplTarget(id); if (l) { pplListAdd(l, pn.value, pplAddRole); save(tasks); } }
   const task = tasks.find(t => t.id === id);
   expandedIds.delete(id);
@@ -3629,6 +3767,7 @@ function openAddModal() {
   document.querySelectorAll('#eisen-pills .eisen-pill').forEach(b => b.className = 'eisen-pill');
   setRecurPill('none');
   fPeople = []; pplRerender('__modal__');
+  fPlaces = []; plRerender('__modal__');
   openModal();
 }
 
@@ -3655,6 +3794,7 @@ function openEditModal(id, e) {
     document.getElementById('f-recur-days').value = task.recurDays || 7;
   }
   fPeople = taskPeople(task).map(p => ({ name: p.name, role: p.role })); pplRerender('__modal__');
+  fPlaces = taskPlaces(task).slice(); plRerender('__modal__');
   openModal();
 }
 
@@ -3678,6 +3818,9 @@ function saveTask() {
   const pendingName = document.querySelector('#f-people-box .ppl-input')?.value;
   if (normName(pendingName)) pplListAdd(fPeople, pendingName, pplAddRole);
   const people = fPeople.map(p => ({ name: p.name, role: p.role }));
+  const pendingPlace = document.querySelector('#f-places-box .pl-input')?.value;
+  if (normName(pendingPlace) && !fPlaces.some(x => samePerson(x, pendingPlace))) fPlaces.push(normName(pendingPlace));
+  const places = fPlaces.slice();
 
   if (editingId) {
     const task = tasks.find(t => t.id === editingId);
@@ -3692,6 +3835,7 @@ function saveTask() {
       task.recurring= recur;
       task.recurDays= recur === 'custom' ? days : null;
       task.people   = people;
+      task.places   = places;
     }
     showToast('✏️ Aufgabe gespeichert');
   } else {
@@ -3713,6 +3857,7 @@ function saveTask() {
       recurring: recur,
       recurDays: recur === 'custom' ? days : null,
       people,
+      places,
       created:   todayStr(),
     };
     tasks.push(task);
@@ -4564,7 +4709,7 @@ applyFocusMode();
 
 
 // ── FILTER ──
-let activeFilters = { eisen: [], type: [], person: [], prole: [] };
+let activeFilters = { eisen: [], type: [], person: [], prole: [], place: [] };
 let filterProjectId = null;
 
 function toggleFilterPanel(e) {
@@ -4584,6 +4729,7 @@ function toggleFilterPanel(e) {
     ).join('');
   }
   fillPersonFilter();
+  fillPlaceFilter();
   panel.classList.toggle('open');
 }
 
@@ -4602,6 +4748,26 @@ function fillPersonFilter() {
     link.style.display = one ? '' : 'none';
     if (one) link.innerHTML = `<span class="filter-pill person-all-link" onclick="document.getElementById('filter-panel').classList.remove('open');openPerson(${attrJs(one)})">Alle Aufgaben mit ${escHtml(one)} (alle Tabs) →</span>`;
   }
+}
+
+function fillPlaceFilter() {
+  const pf = document.getElementById('fp-place'); if (!pf) return;
+  const used = knownPlaces().filter(p => p.count > 0);
+  activeFilters.place.forEach(n => { if (!used.some(p => samePerson(p.name, n))) used.push({ name: n, count: 0 }); });
+  pf.innerHTML = used.length ? used.map(p =>
+    `<span class="filter-pill${activeFilters.place.some(n => samePerson(n, p.name)) ? ' active' : ''}" onclick="togglePlaceFilter(${attrJs(p.name)})">📍 ${escHtml(p.name)}</span>`).join('')
+    : '<span style="color:var(--muted);font-size:0.72rem;">Noch keine Orte an Aufgaben gehängt.</span>';
+  const link = document.getElementById('fp-place-all');
+  if (link) {
+    const one = activeFilters.place.length === 1 ? activeFilters.place[0] : null;
+    link.style.display = one ? '' : 'none';
+    if (one) link.innerHTML = `<span class="filter-pill person-all-link" onclick="document.getElementById('filter-panel').classList.remove('open');openPlace(${attrJs(one)})">Alle Aufgaben in ${escHtml(one)} (alle Tabs) →</span>`;
+  }
+}
+function togglePlaceFilter(name) {
+  const i = activeFilters.place.findIndex(n => samePerson(n, name));
+  if (i >= 0) activeFilters.place.splice(i, 1); else activeFilters.place.push(normName(name));
+  fillPlaceFilter(); updateFilterUI(); render();
 }
 
 function togglePersonFilter(name) {
@@ -4657,7 +4823,7 @@ function updateFilterUI() {
 }
 
 function clearAllFilters() {
-  activeFilters = { eisen: [], type: [], person: [], prole: [] };
+  activeFilters = { eisen: [], type: [], person: [], prole: [], place: [] };
   filterProjectId = null;
   updateFilterUI();
   document.getElementById('filter-panel')?.classList.remove('open');
@@ -4670,6 +4836,7 @@ function applyFilters(tasks) {
     if (activeFilters.eisen.length > 0  && !activeFilters.eisen.includes(String(t.eisen||0)))            return false;
     if (activeFilters.type.includes('recurring') && (!t.recurring || t.recurring === 'none'))            return false;
     if (activeFilters.type.includes('due')       && !t.due)                                              return false;
+    if (activeFilters.place.length && !taskPlaces(t).some(n => activeFilters.place.some(f => samePerson(f, n)))) return false;
     if (activeFilters.person.length || activeFilters.prole.length) {
       const ps = taskPeople(t).filter(p => !activeFilters.prole.length || activeFilters.prole.includes(p.role));
       if (activeFilters.person.length ? !ps.some(p => activeFilters.person.some(n => samePerson(n, p.name))) : !ps.length) return false;
@@ -5503,6 +5670,7 @@ function onSearchInput(query) {
     const proj = t.projectId ? projects.find(p => p.id === t.projectId) : null;
     if (proj && proj.name.toLowerCase().includes(q)) return true;
     if (taskPeople(t).some(p => p.name.toLowerCase().includes(q))) return true;
+    if (taskPlaces(t).some(n => n.toLowerCase().includes(q))) return true;
     return false;
   }).slice(0, 20);
 
@@ -5800,6 +5968,11 @@ function authSignOut() {
   <div class="filter-section">
     <div class="filter-section-label">Projekt</div>
     <div class="filter-pills" id="fp-project"></div>
+  </div>
+  <div class="filter-section">
+    <div class="filter-section-label">📍 Wo</div>
+    <div class="filter-pills" id="fp-place"></div>
+    <div class="filter-pills" id="fp-place-all" style="margin-top:6px;display:none;"></div>
   </div>
   <div class="filter-section">
     <div class="filter-section-label">Person</div>

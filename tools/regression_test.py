@@ -427,6 +427,7 @@ async def main(port):
             await pg.click("#subnav .qe-btn:text-is('← Zurück')"); await pg.wait_for_timeout(150)
             check(await pg.evaluate("currentTab") == "planned", "Zurück führt in den vorherigen Tab")
             await pg.evaluate("switchTab('week')"); await pg.wait_for_timeout(150)
+            await pg.click("#card-TW .task-expand-btn"); await pg.wait_for_timeout(150)
             await pg.click("#card-TW .tag-person"); await pg.wait_for_timeout(150)
             check(await pg.evaluate("currentTab === 'person' && currentPerson === 'Jane'"), "Tipp auf Personen-Markierung öffnet Personen-Ansicht")
             await pg.evaluate("openSearch()"); await pg.fill("#search-input", "adrian"); await pg.wait_for_timeout(300)
@@ -445,16 +446,18 @@ async def main(port):
             return { meta: v(c.querySelector('.task-meta')), people: v(c.querySelector('.task-people')), title: v(c.querySelector('.task-title')),
               sel: v(document.querySelector('.sel-toolbar')), badge: v(document.getElementById('badge-today')),
               started: getComputedStyle(s).borderLeftStyle }; })()""")
-        check(vis == {"meta": False, "people": True, "title": True, "sel": False, "badge": False, "started": "none"},
-              f"Fokus-Modus: nur Titel + Personen, keine Markierungen/Badges/Auswahlleiste ({vis})")
+        check(vis == {"meta": False, "people": False, "title": True, "sel": False, "badge": False, "started": "none"},
+              f"Fokus-Modus: zugeklappt nur der Titel – keine Personen, Markierungen, Badges, Auswahlleiste ({vis})")
         await pg.click("#card-TFO .task-expand-btn"); await pg.wait_for_timeout(150)
         check(await pg.evaluate("[...document.querySelectorAll('#card-TFO .qe-panel')].some(e=>getComputedStyle(e).display!=='none') && getComputedStyle(document.querySelector('#card-TFO .task-actions')).display!=='none'"),
               "Fokus-Modus: aufgeklappte Karte zeigt weiterhin alle Infos")
+        check(await pg.evaluate("(e=>!!e && getComputedStyle(e).display!=='none' && e.textContent.includes('Christopher'))(document.querySelector('#card-TFO .task-people'))"),
+              "Fokus-Modus: Personen erscheinen erst in der aufgeklappten Karte")
         await pg.click("#card-TFO .task-expand-btn"); await pg.wait_for_timeout(100)
         await pg.evaluate("toggleFocusMode()"); await pg.wait_for_timeout(150)
         vis2 = await pg.evaluate("""(() => { const v = el => !!el && getComputedStyle(el).display !== 'none';
-            return { meta: v(document.querySelector('#card-TFO .task-meta')), sel: v(document.querySelector('.sel-toolbar')), badge: v(document.getElementById('badge-today')) }; })()""")
-        check(vis2 == {"meta": True, "sel": True, "badge": True}, f"Ohne Fokus-Modus alles wie bisher ({vis2})")
+            return { meta: v(document.querySelector('#card-TFO .task-meta')), people: v(document.querySelector('#card-TFO .task-people')), sel: v(document.querySelector('.sel-toolbar')), badge: v(document.getElementById('badge-today')) }; })()""")
+        check(vis2 == {"meta": True, "people": True, "sel": True, "badge": True}, f"Ohne Fokus-Modus alles wie bisher ({vis2})")
         await pg.evaluate("tasks.push({id:'TWQ',title:'Wartet Fokus',horizon:'today',recurring:'none',waiting:true,waitingFor:'Jane',waitingSince:todayStr(),created:todayStr()}); save(tasks); clearAllFilters(); toggleFocusMode(); switchTab('waiting')"); await pg.wait_for_timeout(150)
         check(await pg.evaluate("(e=>!!e && getComputedStyle(e).display!=='none')(document.querySelector('#card-TWQ .wq-row'))"),
               "Fokus-Modus: in „Warten“ bleiben die Knöpfe „Rückmeldung da“/„+3 Tage“ sichtbar")

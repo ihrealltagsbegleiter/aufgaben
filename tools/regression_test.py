@@ -364,7 +364,7 @@ async def main(port):
             await pg.evaluate("switchTab('inbox')"); await pg.wait_for_timeout(150)
             await pg.click("#card-TI2 .task-expand-btn"); await pg.wait_for_timeout(150)
             await pg.click("#card-TI2 .ppl-role-btn[data-role=delegate]")
-            await pg.fill("#card-TI2 .ppl-input", "  Jane  "); await pg.keyboard.press("Enter"); await pg.wait_for_timeout(200)
+            await pg.fill("#card-TI2 .ppl-editor:not(.pl-editor) .ppl-input", "  Jane  "); await pg.keyboard.press("Enter"); await pg.wait_for_timeout(200)
             focused = await pg.evaluate("document.activeElement?.classList.contains('ppl-input')")
             await pg.keyboard.type("Adrian"); await pg.keyboard.press("Enter"); await pg.wait_for_timeout(200)
             pp = await pg.evaluate("tasks.find(t=>t.id==='TI2').people")
@@ -374,11 +374,11 @@ async def main(port):
             check(await pg.evaluate("tasks.find(t=>t.id==='TI2').people[1].role") == "discuss", "Tipp auf Person wechselt Delegieren ↔ Besprechen")
             await pg.evaluate("document.querySelector('#card-TI2 .ppl-editor').scrollIntoView({block:'center'})"); await pg.screenshot(path="/tmp/ppl_inbox.png")
             await pg.click("#card-TI2 .ppl-role-btn[data-role=discuss]")
-            await pg.fill("#card-TI2 .ppl-input", "jane"); await pg.keyboard.press("Enter"); await pg.wait_for_timeout(150)
+            await pg.fill("#card-TI2 .ppl-editor:not(.pl-editor) .ppl-input", "jane"); await pg.keyboard.press("Enter"); await pg.wait_for_timeout(150)
             pp = await pg.evaluate("tasks.find(t=>t.id==='TI2').people")
             check(len(pp) == 2 and pp[0] == {"name": "Jane", "role": "discuss"}, f"Gleicher Name (andere Schreibweise) wird nicht doppelt angelegt ({pp})")
             await pg.click("#card-TI2 .horizon-pick-btn:text-is('Woche')")
-            await pg.fill("#card-TI2 .ppl-input", "Marie")   # getippt, aber nicht bestätigt
+            await pg.fill("#card-TI2 .ppl-editor:not(.pl-editor) .ppl-input", "Marie")   # getippt, aber nicht bestätigt
             await pg.click("#card-TI2 .inbox-done-btn"); await pg.wait_for_timeout(300)
             pp = await pg.evaluate("tasks.find(t=>t.id==='TI2').people.map(p=>p.name)")
             check(pp == ["Jane", "Adrian", "Marie"], f"Fertig übernimmt noch getippten Namen ({pp})")
@@ -577,6 +577,88 @@ async def main(port):
             await pg.screenshot(path="/tmp/notes_list.png")
             await pg.evaluate("noteOpen('NA2')"); await pg.wait_for_timeout(150); await pg.screenshot(path="/tmp/notes_edit.png")
             await pg.evaluate("noteClose(); switchTab('today')")
+
+        # „Wo“ (Ort/System) + Delegiert → Warten mit einem Tipp (v63)
+        if await pg.evaluate("typeof placesEditorHtml === 'function'"):
+            await pg.evaluate("""tasks.push({id:'TM1',title:'Zugangsdaten Lexware',horizon:'today',recurring:'none',created:todayStr(),people:[{name:'lexware',role:'discuss'},{name:'Dirk',role:'discuss'}]},
+                {id:'TM2',title:'Überstundenfrage',horizon:'week',recurring:'none',created:todayStr(),people:[{name:'Büro',role:'delegate'},{name:'Lohnabrechnung',role:'discuss'}],places:['Büro']});
+              save(tasks); clearAllFilters(); switchTab('today');""")
+            await pg.wait_for_timeout(200)
+            m1 = await pg.evaluate("[tasks.find(t=>t.id==='TM1').people, tasks.find(t=>t.id==='TM1').places, tasks.find(t=>t.id==='TM2').people, tasks.find(t=>t.id==='TM2').places]")
+            check(m1 == [[{"name": "Dirk", "role": "discuss"}], ["Lexware"], [], ["Büro", "Lohnabrechnung"]],
+                  f"Umstellung: 💬 Lexware/Büro/Lohnabrechnung → 📍 Wo, echte Personen bleiben, keine Dubletten ({m1})")
+            await pg.evaluate("render(); render();"); await pg.wait_for_timeout(100)
+            check(await pg.evaluate("JSON.stringify(tasks.find(t=>t.id==='TM2').places)") == '["Büro","Lohnabrechnung"]', "Umstellung ist wiederholbar ohne Nebenwirkung")
+            # Anzeige: Fokus-Modus zugeklappt nichts, aufgeklappt 📍 + Person
+            if not await pg.evaluate("focusMode"): await pg.evaluate("toggleFocusMode()")
+            await pg.wait_for_timeout(100)
+            check(not await pg.evaluate("(e=>!!e && e.offsetParent!==null)(document.querySelector('#card-TM1 .task-people'))"), "Fokus-Modus zugeklappt: kein 📍 sichtbar")
+            await pg.click("#card-TM1 .task-expand-btn"); await pg.wait_for_timeout(150)
+            tg = await pg.evaluate("document.querySelector('#card-TM1 .task-people').textContent")
+            check("📍 Lexware" in tg and "💬 Dirk" in tg, f"Aufgeklappt: 📍 Lexware und 💬 Dirk ({tg.strip()})")
+            # Eingang: Ort per Vorschlag mit einem Tipp, eigener Ort per Enter
+            await pg.evaluate("tasks.push({id:'TM3',title:'Kassenbuch abgleichen',horizon:null,recurring:'none',created:todayStr()}); save(tasks); switchTab('inbox')"); await pg.wait_for_timeout(150)
+            await pg.click("#card-TM3 .task-expand-btn"); await pg.wait_for_timeout(150)
+            sugg = await pg.evaluate("[...document.querySelectorAll('#card-TM3 .pl-editor .ppl-sugg')].map(b=>b.textContent)")
+            check({"+ Lexware", "+ Büro", "+ Lohnabrechnung", "+ Arbeitszeitkonto"} <= set(sugg) and not any("Dirk" in x for x in sugg),
+                  f"Eingang: Orts-Vorschläge ohne Personennamen ({sugg})")
+            await pg.click("#card-TM3 .pl-editor .ppl-sugg:text-is('+ Lexware')"); await pg.wait_for_timeout(150)
+            await pg.fill("#card-TM3 .pl-input", "DATEV"); await pg.keyboard.press("Enter"); await pg.wait_for_timeout(150)
+            check(await pg.evaluate("tasks.find(t=>t.id==='TM3').places") == ["Lexware", "DATEV"] and await pg.evaluate("document.activeElement.classList.contains('pl-input')"),
+                  "Eingang: Ort per Tipp und per Enter, Cursor bleibt im Feld")
+            check(await pg.evaluate("tasks.find(t=>t.id==='TM3').people||[]") == [], "Ort landet nicht bei den Personen")
+            await pg.click("#card-TM3 .inbox-done-btn"); await pg.wait_for_timeout(150)
+            # Dialog
+            await pg.evaluate("openEditModal('TM1', {stopPropagation(){}})"); await pg.wait_for_timeout(200)
+            check(await pg.evaluate("[...document.querySelectorAll('#f-places-box .ppl-chip')].map(c=>c.textContent.replace('✕','').trim())") == ["📍 Lexware"], "Dialog zeigt vorhandene Orte")
+            await pg.click("#f-places-box .ppl-sugg:text-is('+ Büro')"); await pg.wait_for_timeout(100)
+            await pg.evaluate("saveTask()"); await pg.wait_for_timeout(250)
+            check(await pg.evaluate("tasks.find(t=>t.id==='TM1').places") == ["Lexware", "Büro"], "Dialog: Ort ergänzt und gespeichert")
+            # Filter + Orts-Ansicht
+            await pg.evaluate("switchTab('today')"); await pg.wait_for_timeout(150)
+            await pg.evaluate("toggleFilterPanel({stopPropagation(){}})"); await pg.wait_for_timeout(150)
+            await pg.click("#fp-place .filter-pill:has-text('Lexware')"); await pg.wait_for_timeout(150)
+            ids = await pg.evaluate("[...document.querySelectorAll('#task-list .task-card')].map(c=>c.id)")
+            check(ids == ["card-TM1"] and await pg.evaluate("document.getElementById('filter-panel').classList.contains('open')"),
+                  f"Filter 📍 Lexware zeigt nur Lexware-Aufgaben, Fenster bleibt offen ({ids})")
+            await pg.click("#fp-place-all .filter-pill"); await pg.wait_for_timeout(200)
+            await pg.evaluate("clearAllFilters()")
+            lab = await pg.evaluate("[...document.querySelectorAll('#task-list .section-label')].map(e=>e.textContent)")
+            ids = await pg.evaluate("[...document.querySelectorAll('#task-list .task-card')].map(c=>c.id)")
+            check(await pg.evaluate("currentTab==='person' && personKind==='place'") and set(ids) == {"card-TM1", "card-TM3"} and lab[0].startswith("📍 In Lexware"),
+                  f"Orts-Ansicht über alle Tabs ({lab}, {ids})")
+            await pg.click("#subnav .filter-pill:has-text('Büro')"); await pg.wait_for_timeout(150)
+            check(set(await pg.evaluate("[...document.querySelectorAll('#task-list .task-card')].map(c=>c.id)")) == {"card-TM1", "card-TM2"}, "Orts-Ansicht wechselt per Tipp")
+            await pg.click("#subnav .qe-btn:text-is('← Zurück')"); await pg.wait_for_timeout(150)
+            check(await pg.evaluate("currentTab") == "today", "Zurück in den vorherigen Tab")
+            await pg.evaluate("openPerson('Dirk')"); await pg.wait_for_timeout(150)
+            check(await pg.evaluate("personKind") == "person" and "Zugangsdaten Lexware" in await pg.evaluate("document.getElementById('task-list').textContent"),
+                  "Personen-Ansicht funktioniert weiter")
+            await pg.evaluate("openSearch()"); await pg.fill("#search-input", "datev"); await pg.wait_for_timeout(300)
+            check("Kassenbuch abgleichen" in await pg.evaluate("document.getElementById('search-results').textContent"), "Suche findet über Orte")
+            await pg.keyboard.press("Escape")
+            # Delegiert → Abgegeben (ein Tipp) + Rückgängig
+            await pg.evaluate("tasks.push({id:'TH',title:'Rechner neu aufsetzen',horizon:'today',recurring:'none',created:todayStr(),people:[{name:'Christopher',role:'delegate'},{name:'Nadine',role:'discuss'}]}); save(tasks); switchTab('today')")
+            await pg.wait_for_timeout(150)
+            await pg.click("#card-TH .task-expand-btn"); await pg.wait_for_timeout(150)
+            btn = await pg.evaluate("document.querySelector('#card-TH .handoff-btn')?.textContent")
+            check(btn == "⏳ An Christopher abgegeben", f"Delegierte Aufgabe: Knopf „An … abgegeben“ ({btn})")
+            await pg.click("#card-TH .handoff-btn"); await pg.wait_for_timeout(200)
+            th = await pg.evaluate("tasks.find(t=>t.id==='TH')")
+            exp = await pg.evaluate("(()=>{const d=new Date();d.setDate(d.getDate()+3);return localDateStr(d)})()")
+            check(th["waiting"] is True and th["waitingFor"] == "Christopher" and th["waitingDue"] == exp and th["waitingSince"] == await pg.evaluate("todayStr()")
+                  and not await pg.evaluate("!!document.getElementById('card-TH')"),
+                  f"Ein Tipp: nach Warten, wartet auf Christopher, nachhaken in 3 Tagen ({th.get('waitingFor')}, {th.get('waitingDue')})")
+            check("abgegeben" in await pg.evaluate("document.getElementById('toast').textContent"), "Hinweis mit Rückgängig")
+            await pg.evaluate("undoLast()"); await pg.wait_for_timeout(200)
+            th = await pg.evaluate("tasks.find(t=>t.id==='TH')")
+            check(not th.get("waiting") and await pg.evaluate("!!document.getElementById('card-TH')"), "Rückgängig holt die Aufgabe zurück")
+            check(not await pg.evaluate("(()=>{const t=tasks.find(x=>x.id==='TM1'); expandedIds.add('TM1'); render(); return !!document.querySelector('#card-TM1 .handoff-btn')})()"),
+                  "Ohne delegierte Person kein Abgegeben-Knopf")
+            expandedIds = None
+            await pg.evaluate("expandedIds.clear(); render()")
+            await pg.wait_for_timeout(1500)
+            check(TASK_DB.get("TM3", {}).get("data", {}).get("places") == ["Lexware", "DATEV"], "Orte werden synchronisiert")
 
         # Filter, Suche, Protokoll, Tagesbericht
         await pg.evaluate("toggleFilterPanel({stopPropagation(){}})"); await pg.wait_for_timeout(150); await scan("Filter")

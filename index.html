@@ -1942,9 +1942,15 @@ function autoEscalate() {
 }
 
 try { localStorage.removeItem('iab_dayreport_seen_v1'); } catch (e) {} // Tagesbericht entfernt (v59)
-function render() {
+// Automatische Datenänderungen (Wo-Umzug, Horizont-Anpassung) nur direkt nach einem
+// erfolgreichen Cloud-Abgleich – nie auf einem veralteten lokalen Stand. Sonst bekommt der
+// alte Stand einen frischen Zeitstempel und überschreibt neuere Änderungen anderer Geräte
+// (z. B. eine abgehakte Routine springt auf ihr altes Datum zurück).
+function afterCloudLoad() {
   migratePlaces();
   autoEscalate();
+}
+function render() {
   pplRefreshDatalist();
   updateBadges();
   updateStats();
@@ -4986,12 +4992,33 @@ function setSyncStatus(status) {
 window.addEventListener('online', async () => {
   setSyncStatus('syncing');
   const d = await sbLoadAll();
-  if (d) { tasks = d.tasks; projects = d.projects; if (d.log) logEntries = d.log; if (d.ideas) ideas = d.ideas; if (d.notes) notes = d.notes; render(); }
+  if (d) { tasks = d.tasks; projects = d.projects; if (d.log) logEntries = d.log; if (d.ideas) ideas = d.ideas; if (d.notes) notes = d.notes; lastCloudLoadAt = Date.now(); afterCloudLoad(); render(); }
   // Lokale Offline-Änderungen jetzt in die Cloud schieben
   const ok = await sbPushAll();
   setSyncStatus(ok ? 'ok' : 'error');
 });
 window.addEventListener('offline', () => setSyncStatus('offline'));
+
+// Beim Zurückkehren in die App (und alle 5 Min., solange sichtbar) den Cloud-Stand holen,
+// damit ein länger offenes Gerät nicht mit veralteten Daten weiterarbeitet.
+let lastCloudLoadAt = 0, bgSyncBusy = false;
+async function backgroundSync() {
+  if (bgSyncBusy || !navigator.onLine || !lastCloudLoadAt) return; // erst nach dem ersten Abgleich in init()
+  if (Date.now() - lastCloudLoadAt < 60000) return;
+  if (document.querySelector('.modal-overlay.open') || (typeof activeQeField !== 'undefined' && activeQeField) || document.activeElement?.matches?.('input, textarea')) return; // laufende Eingabe nicht stören
+  bgSyncBusy = true;
+  try {
+    const remote = await sbLoadAll();
+    if (remote) {
+      tasks = remote.tasks; projects = remote.projects; if (remote.log) logEntries = remote.log; if (remote.ideas) ideas = remote.ideas; if (remote.notes) notes = remote.notes;
+      lastCloudLoadAt = Date.now(); afterCloudLoad(); render();
+      if (dirtyTasks.size) await sbPushDirtyNow();
+      setSyncStatus('ok');
+    }
+  } finally { bgSyncBusy = false; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') backgroundSync(); });
+setInterval(() => { if (document.visibilityState === 'visible') backgroundSync(); }, 5 * 60 * 1000);
 
 async function manualSync() {
   const btn = document.getElementById('sync-btn');
@@ -4999,7 +5026,7 @@ async function manualSync() {
   setSyncStatus('syncing');
   try {
     const remote = await sbLoadAll();
-    if (remote) { tasks = remote.tasks; projects = remote.projects; if (remote.log) logEntries = remote.log; if (remote.ideas) ideas = remote.ideas; if (remote.notes) notes = remote.notes; render(); }
+    if (remote) { tasks = remote.tasks; projects = remote.projects; if (remote.log) logEntries = remote.log; if (remote.ideas) ideas = remote.ideas; if (remote.notes) notes = remote.notes; lastCloudLoadAt = Date.now(); afterCloudLoad(); render(); }
     const pushed = await sbPushAll();
     if (!remote || !pushed) throw new Error('sync incomplete');
     setSyncStatus('ok');
@@ -5086,6 +5113,8 @@ async function init() {
     if (remote.log) logEntries = remote.log;
     if (remote.ideas) ideas = remote.ideas;
     if (remote.notes) notes = remote.notes;
+    lastCloudLoadAt = Date.now();
+    afterCloudLoad();
     setSyncStatus('ok');
     render();
     // Änderungen, deren Upload beim letzten Mal nicht mehr durchging, jetzt nachholen

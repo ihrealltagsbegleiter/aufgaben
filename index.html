@@ -1187,8 +1187,13 @@ body.light-mode .quick-alt-btn.sel { background: rgba(26,127,55,.08); }
         <div class="pill" data-val="daily">Täglich</div>
         <div class="pill" data-val="weekly">Wöchentlich</div>
         <div class="pill" data-val="monthly">Monatlich</div>
+        <div class="pill" data-val="yearly">Jährlich</div>
         <div class="pill" data-val="custom">Individuell</div>
       </div>
+    </div>
+
+    <div class="field" id="recur-yearly-hint" style="display:none;font-size:0.75rem;color:var(--muted);margin-top:-6px;">
+      Kommt jedes Jahr am gesetzten Datum wieder (29.02. → 28.02. in Nicht-Schaltjahren). Ohne Datum: ein Jahr nach dem letzten Erledigen.
     </div>
 
     <div class="field" id="recur-custom-field" style="display:none;">
@@ -1745,6 +1750,7 @@ function isRecurringDueToday(task) {
     const t = new Date(); t.setHours(0,0,0,0);
     return (t - d) >= 30 * 86400000;
   }
+  if (task.recurring === 'yearly') return addYearsStr(lastDone, 1) <= today;
   if (task.recurring === 'custom') {
     const days = task.recurDays || 7;
     const d = new Date(lastDone + 'T00:00:00');
@@ -1762,16 +1768,27 @@ function recurUpcomingDate(task) {
   const base = task.due && task.due <= today ? today : lastDone;   // mit Datum: heute erledigt → nächster Turnus ab heute
   if (task.due && task.due <= today) { const n = nextRecurDue(task); if (n && n > today) return n; }
   if (!base) return today;
+  if (task.recurring === 'yearly') { const y = addYearsStr(base, 1); return y > today ? y : localDateStr(new Date(Date.now() + 86400000)); }
   const days = { daily: 1, weekly: 7, monthly: 30, custom: Math.max(1, parseInt(task.recurDays, 10) || 7) }[task.recurring] || 1;
   const d = new Date(base + 'T12:00:00'); d.setDate(d.getDate() + days);
   const r = localDateStr(d);
   return r > today ? r : localDateStr(new Date(Date.now() + 86400000));
 }
+// Datum (YYYY-MM-DD) um n Jahre verschieben; 29.02. → 28.02., wenn das Zieljahr kein Schaltjahr ist
+function addYearsStr(ds, n) {
+  const [y, m, d] = String(ds).split('-').map(Number);
+  if (!y || !m || !d) return ds;
+  const ty = y + n;
+  const last = new Date(ty, m, 0).getDate();
+  return `${ty}-${String(m).padStart(2,'0')}-${String(Math.min(d, last)).padStart(2,'0')}`;
+}
 function recurDayLabel(ds) {
   const d = new Date(ds + 'T12:00:00');
   const diff = Math.round((d - new Date(todayStr() + 'T12:00:00')) / 86400000);
   const wd = d.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '');
-  const dm = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+  const dm = d.getFullYear() === new Date().getFullYear()
+    ? d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })
+    : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
   return diff === 1 ? `Morgen · ${wd} ${dm}` : `${wd} ${dm}`;
 }
 
@@ -1788,6 +1805,7 @@ function toggleRoutinesToday() {
 // Nächstes Fälligkeitsdatum einer regelmäßigen Aufgabe: ab dem bisherigen Datum um den
 // Rhythmus weiterschieben, bis es nach heute liegt (überfällige Termine springen auf den
 // nächsten künftigen). Monatlich = gleicher Kalendertag im Folgemonat (31. → Monatsende).
+// Jährlich = gleicher Tag und Monat im Folgejahr (29.02. → 28.02. in Nicht-Schaltjahren).
 function nextRecurDue(task) {
   if (!task.due) return null;
   const step = d => {
@@ -1800,10 +1818,16 @@ function nextRecurDue(task) {
       const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
       d.setDate(Math.min(day, last));
     }
+    else if (task.recurring === 'yearly') {
+      const y = d.getFullYear() + 1;
+      const last = new Date(y, baseMonth + 1, 0).getDate();
+      d.setFullYear(y, baseMonth, Math.min(baseDay, last));
+    }
   };
   const d = new Date(task.due + 'T12:00:00');
   if (isNaN(d)) return null;
   const baseDay = d.getDate();
+  const baseMonth = d.getMonth();
   const today = todayStr();
   let guard = 0;
   do { step(d); guard++; } while (localDateStr(d) <= today && guard < 2000);
@@ -1826,9 +1850,16 @@ function isRecurringDueThisWeek(task) {
   if (task.recurring === 'daily')   intervalDays = 1;
   else if (task.recurring === 'weekly')  intervalDays = 7;
   else if (task.recurring === 'monthly') intervalDays = 30;
+  else if (task.recurring === 'yearly')  intervalDays = null;
   else if (task.recurring === 'custom')  intervalDays = task.recurDays || 7;
   else return false;
   if (!lastDone) return true; // noch nie erledigt = jetzt fällig
+  if (task.recurring === 'yearly') {
+    const eowY = new Date();
+    const dwY = eowY.getDay() === 0 ? 6 : eowY.getDay() - 1;
+    eowY.setDate(eowY.getDate() + (6 - dwY));
+    return addYearsStr(lastDone, 1) <= localDateStr(eowY);
+  }
   const last = new Date(lastDone + 'T00:00:00');
   const nextDue = new Date(last.getTime() + intervalDays * 86400000);
   const endOfWeek = new Date();
@@ -1842,6 +1873,7 @@ function recurLabel(task) {
   if (task.recurring === 'daily')   return '↻ täglich';
   if (task.recurring === 'weekly')  return '↻ wöchentlich';
   if (task.recurring === 'monthly') return '↻ monatlich';
+  if (task.recurring === 'yearly')  return task.due ? `↻ jährlich ${task.due.slice(8,10)}.${task.due.slice(5,7)}.` : '↻ jährlich';
   if (task.recurring === 'custom')  return `↻ alle ${task.recurDays||7}T`;
   return '';
 }
@@ -2751,7 +2783,7 @@ function inboxFullPanel(task) {
     .filter(p => p.status !== 'done' || p.id === task.projectId)
     .map(p => `<option value="${p.id}"${p.id===task.projectId?' selected':''}>${escHtml(p.name)}</option>`).join('');
   const rec = task.recurring || 'none';
-  const recBtns = [['none','Nein'],['daily','Täglich'],['weekly','Wöchentl.'],['monthly','Monatl.'],['custom','Individuell']].map(([v,l]) =>
+  const recBtns = [['none','Nein'],['daily','Täglich'],['weekly','Wöchentl.'],['monthly','Monatl.'],['yearly','Jährl.'],['custom','Individuell']].map(([v,l]) =>
     `<button class="horizon-pick-btn${rec===v?' active':''}" onclick="inboxSetRecur('${tid}','${v}',event)">${l}</button>`).join('');
   return `
     <div class="qe-panel open qe-compact">
@@ -3415,7 +3447,8 @@ const CSV_HORIZON = { heute: 'today', woche: 'week', monat: 'month', 'später': 
 const CSV_EFFORT = { s: 's', m: 'm', l: 'l', klein: 's', mittel: 'm', 'groß': 'l', gross: 'l' };
 const CSV_ENERGY = { wenig: 'low', mittel: 'mid', viel: 'high', low: 'low', mid: 'mid', high: 'high' };
 const CSV_RECUR = { 'täglich': 'daily', taeglich: 'daily', 'wöchentlich': 'weekly', woechentlich: 'weekly',
-  monatlich: 'monthly', daily: 'daily', weekly: 'weekly', monthly: 'monthly' };
+  monatlich: 'monthly', 'jährlich': 'yearly', jaehrlich: 'yearly',
+  daily: 'daily', weekly: 'weekly', monthly: 'monthly', yearly: 'yearly' };
 
 function iabImportCsvApply(text) {
   let rows;
@@ -3905,6 +3938,8 @@ function setRecurPill(val) {
   });
   document.getElementById('recur-custom-field').style.display =
     val === 'custom' ? 'block' : 'none';
+  const yh = document.getElementById('recur-yearly-hint');
+  if (yh) yh.style.display = val === 'yearly' ? 'block' : 'none';
 }
 
 pillSetup('horizon-pills', 'fHorizon', setHorizonPill);

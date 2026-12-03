@@ -311,7 +311,7 @@ async def main(port):
             n = await pg.evaluate("""({e:document.querySelectorAll('#card-TI .eisen-mini').length, p:!!document.querySelector('#card-TI .inbox-proj'),
                  r:document.querySelectorAll('#card-TI .qe-panel .horizon-pick-btn').length, n:!!document.querySelector('#card-TI .inbox-note'),
                  f:!!document.querySelector('#card-TI .inbox-done-btn')})""")
-            check(n == {"e": 4, "p": True, "r": 12, "n": True, "f": True}, f"Eingang: Panel mit Zeitraum, Eisenhower, Projekt, Wiederholung, Notiz, Fertig ({n})")
+            check(n == {"e": 4, "p": True, "r": 13, "n": True, "f": True}, f"Eingang: Panel mit Zeitraum, Eisenhower, Projekt, Wiederholung, Notiz, Fertig ({n})")
             await pg.click("#card-TI .horizon-pick-btn:text-is('Woche')"); await pg.wait_for_timeout(150)
             vis = await pg.evaluate("!!document.getElementById('card-TI')")
             check(vis and await pg.evaluate("tasks.find(t=>t.id==='TI').horizon") == "week",
@@ -688,6 +688,56 @@ async def main(port):
         else:
             dr = await pg.evaluate("document.querySelector('.day-report')?.textContent || ''")
             check(hour < 18 or ("Dein Tag" in dr and "Frosch" not in dr), f"Tagesbericht ohne Frosch-Zeile (Std {hour})")
+
+        # Jährliche Wiederholung (v64)
+        if await pg.evaluate("typeof addYearsStr === 'function'"):
+            y = await pg.evaluate("""(() => { const T = todayStr(); const ty = +T.slice(0,4);
+                const back = (n) => { const d = new Date(T + 'T12:00:00'); d.setDate(d.getDate() - n); return localDateStr(d); };
+                const r = {};
+                r.add1 = addYearsStr('2026-12-03', 1); r.leap = addYearsStr('2028-02-29', 1); r.leap4 = addYearsStr('2028-02-29', 4);
+                r.next = nextRecurDue({ recurring: 'yearly', due: T }) === addYearsStr(T, 1);
+                r.nextLeap = nextRecurDue({ recurring: 'yearly', due: '2024-02-29' });
+                r.nextLeapExp = (() => { let y = 2024; let s; do { y++; s = addYearsStr('2024-02-29', y - 2024); } while (s <= T); return s; })();
+                r.overdue = nextRecurDue({ recurring: 'yearly', due: addYearsStr(T, -3) }) === addYearsStr(T, 1);
+                const done = loadDone(); done['YX1'] = back(400); done['YX2'] = back(100); saveDone(done);
+                r.dueOld = isRecurringDueToday({ id: 'YX1', recurring: 'yearly' });
+                r.dueNew = isRecurringDueToday({ id: 'YX2', recurring: 'yearly' });
+                r.dueNever = isRecurringDueToday({ id: 'YX3', recurring: 'yearly' });
+                r.future = isRecurringDueToday({ id: 'YX4', recurring: 'yearly', due: addYearsStr(T, 1) });
+                r.upcoming = recurUpcomingDate({ id: 'YX2', recurring: 'yearly' }) === addYearsStr(back(100), 1);
+                r.label = recurLabel({ recurring: 'yearly', due: '2027-03-15' }); r.label0 = recurLabel({ recurring: 'yearly' });
+                r.csv = CSV_RECUR['jährlich'] === 'yearly' && CSV_RECUR['yearly'] === 'yearly';
+                const d2 = loadDone(); delete d2.YX1; delete d2.YX2; saveDone(d2);
+                return r; })()""")
+            check(y["add1"] == "2027-12-03" and y["leap"] == "2029-02-28" and y["leap4"] == "2032-02-29",
+                  f"Jährlich: Datum +1 Jahr, 29.02. → 28.02. ({y['add1']}, {y['leap']}, {y['leap4']})")
+            check(y["next"] and y["overdue"] and y["nextLeap"] == y["nextLeapExp"],
+                  f"Jährlich: nächster Termin richtig, überfällige springen auf nächsten künftigen ({y['nextLeap']})")
+            check(y["dueOld"] and not y["dueNew"] and y["dueNever"] and not y["future"],
+                  "Jährlich ohne Datum: fällig ab 1 Jahr nach Erledigen; künftiges Datum nicht fällig")
+            check(y["upcoming"], "Jährlich: Vorschau „Demnächst“ zeigt Termin in einem Jahr")
+            check(y["label"] == "↻ jährlich 15.03." and y["label0"] == "↻ jährlich", f"Jährlich: Etikett ({y['label']})")
+            check(y["csv"], "Jährlich: CSV-Import erkennt „jährlich“")
+            # Bearbeiten-Dialog: Knopf und Hinweis
+            await pg.evaluate("openAddModal()"); await pg.wait_for_timeout(150)
+            has_pill = await pg.evaluate("!!document.querySelector('#recur-pills .pill[data-val=\"yearly\"]')")
+            await pg.evaluate("setRecurPill('yearly')")
+            hint = await pg.evaluate("getComputedStyle(document.getElementById('recur-yearly-hint')).display")
+            await pg.evaluate("setRecurPill('none')")
+            hint2 = await pg.evaluate("getComputedStyle(document.getElementById('recur-yearly-hint')).display")
+            await pg.evaluate("closeModal()")
+            check(has_pill and hint != "none" and hint2 == "none", "Jährlich: Knopf im Dialog, Hinweis nur bei „Jährlich“")
+            # Abhaken + Rückgängig
+            await pg.evaluate("""tasks.push({ id: 'TY', title: 'Jahres-Aufgabe', horizon: 'today', recurring: 'yearly', due: todayStr(), created: todayStr() });
+                save(tasks); switchTab('recurring')"""); await pg.wait_for_timeout(200)
+            vis = await pg.evaluate("!!document.querySelector('#card-TY')")
+            await pg.evaluate("checkTask('TY', {stopPropagation(){}})"); await pg.wait_for_timeout(400)
+            after = await pg.evaluate("tasks.find(t=>t.id==='TY').due === addYearsStr(todayStr(), 1)")
+            await pg.evaluate("undoLast()"); await pg.wait_for_timeout(200)
+            back = await pg.evaluate("tasks.find(t=>t.id==='TY').due === todayStr()")
+            check(vis and after, "Jährlich: in „Regelmäßig“ sichtbar, Abhaken schiebt Datum um ein Jahr")
+            check(back, "Jährlich: Rückgängig stellt das alte Datum wieder her")
+            await pg.evaluate("tasks = tasks.filter(t => t.id !== 'TY'); save(tasks); switchTab('today')")
 
         # Sync
         await pg.evaluate("manualSync()"); await pg.wait_for_timeout(1500)

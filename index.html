@@ -443,13 +443,25 @@ input[type=date]::-webkit-calendar-picker-indicator { filter: invert(0.5); curso
 .project-filter-btn.active { border-color: var(--accent); color: var(--accent); }
 
 /* Matrix */
-.matrix-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.matrix-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* Schmale Bildschirme: Felder untereinander, wichtigstes (I) zuerst – nichts wird abgeschnitten */
+@media (max-width: 700px) {
+  .matrix-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .matrix-axis-label { display: none; }
+  .matrix-q1 { order: 1; } .matrix-q2 { order: 2; } .matrix-q3 { order: 3; } .matrix-q4 { order: 4; }
+  .matrix-quadrant { min-height: 0; }
+}
+.matrix-quadrant-header { cursor: pointer; user-select: none; }
+.matrix-q-count { margin-left: auto; font-size: 0.7rem; color: var(--muted); font-family: var(--font-mono); white-space: nowrap; align-self: center; }
+.matrix-quadrant.collapsed .matrix-quadrant-header { margin-bottom: 0; }
+.matrix-quadrant.collapsed .matrix-task-item, .matrix-quadrant.collapsed .matrix-empty { display: none; }
+.matrix-task-title { flex: 1; min-width: 0; font-size: 0.8rem; line-height: 1.35; overflow-wrap: anywhere; }
 .matrix-quadrant { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 12px; min-height: 120px; }
 .matrix-q1 { border-top: 2px solid var(--danger); }
 .matrix-q2 { border-top: 2px solid var(--today); }
 .matrix-q3 { border-top: 2px solid var(--warn); }
 .matrix-q4 { border-top: 2px solid var(--border2); }
-.matrix-quadrant-header { display: flex; gap: 6px; margin-bottom: 8px; }
+.matrix-quadrant-header { display: flex; gap: 6px; margin-bottom: 8px; min-width: 0; }
 .matrix-q-num { font-weight: 700; font-size: 1.2rem; line-height: 1; font-family: var(--font-mono); }
 .matrix-q1 .matrix-q-num { color: var(--danger); }
 .matrix-q2 .matrix-q-num { color: var(--today); }
@@ -5676,6 +5688,15 @@ const EISEN_META = {
   3:{num:'III',label:'Unwichtig + Dringend',     sub:'Delegieren',              cls:'matrix-q3',col:'var(--warn)'},
   4:{num:'IV', label:'Unwichtig + Nicht dringend',sub:'Eliminieren',           cls:'matrix-q4',col:'var(--muted)'},
 };
+// Zugeklappte Felder der Matrix (pro Gerät)
+const MATRIX_COLL_KEY = 'iab_matrix_collapsed_v1';
+function matrixCollapsed() { try { return JSON.parse(localStorage.getItem(MATRIX_COLL_KEY) || '[]'); } catch (e) { return []; } }
+function toggleMatrixQuadrant(q) {
+  const c = matrixCollapsed();
+  const n = c.includes(q) ? c.filter(x => x !== q) : [...c, q];
+  try { localStorage.setItem(MATRIX_COLL_KEY, JSON.stringify(n)); } catch (e) {}
+  renderList();
+}
 function renderMatrixTab() {
   const list = document.getElementById('task-list');
   document.getElementById('stats-bar').style.display = 'none';
@@ -5685,11 +5706,11 @@ function renderMatrixTab() {
   [2,1,4,3].forEach(q => {
     const m = EISEN_META[q];
     const qTasks = activeTasks.filter(t=>t.eisen===q);
-    html2 += `<div class="matrix-quadrant ${m.cls}"><div class="matrix-quadrant-header"><div class="matrix-q-num">${m.num}</div><div><div class="matrix-q-label">${m.label}</div><div class="matrix-q-sub">${m.sub}</div></div></div>`;
-    if (!qTasks.length) { html2 += `<div style="color:var(--muted);font-size:0.75rem;">Keine Aufgaben</div>`; }
+    const coll = matrixCollapsed().includes(q);
+    html2 += `<div class="matrix-quadrant ${m.cls}${coll ? ' collapsed' : ''}" id="matrix-q${q}"><div class="matrix-quadrant-header" onclick="toggleMatrixQuadrant(${q})" title="Auf-/zuklappen"><div class="matrix-q-num">${m.num}</div><div style="min-width:0;"><div class="matrix-q-label">${m.label}</div><div class="matrix-q-sub">${m.sub}</div></div><span class="matrix-q-count">${qTasks.length} ${coll ? '▸' : '▾'}</span></div>`;
+    if (!qTasks.length) { html2 += `<div class="matrix-empty" style="color:var(--muted);font-size:0.75rem;">Keine Aufgaben</div>`; }
     else qTasks.forEach(t => {
-      const dotColor = 'var(--muted)';
-      html2 += `<div class="matrix-task-item" onclick="switchTab('inbox');expandedIds.add('${t.id}');render();"><div class="matrix-task-check" onclick="checkTask('${t.id}',event)"></div><div class="matrix-impact-dot" style="background:${dotColor};"></div><div style="flex:1;min-width:0;font-size:0.8rem;line-height:1.35;">${escHtml(t.title)}</div></div>`;
+      html2 += `<div class="matrix-task-item" onclick="switchTab('inbox');expandedIds.add('${t.id}');render();"><div class="matrix-task-check" onclick="checkTask('${t.id}',event)"></div><div class="matrix-task-title">${escHtml(t.title)}</div></div>`;
     });
     html2 += '</div>';
   });

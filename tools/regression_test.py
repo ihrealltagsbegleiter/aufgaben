@@ -582,12 +582,12 @@ async def main(port):
         if await pg.evaluate("typeof placesEditorHtml === 'function'"):
             await pg.evaluate("""tasks.push({id:'TM1',title:'Zugangsdaten Lexware',horizon:'today',recurring:'none',created:todayStr(),people:[{name:'lexware',role:'discuss'},{name:'Dirk',role:'discuss'}]},
                 {id:'TM2',title:'Überstundenfrage',horizon:'week',recurring:'none',created:todayStr(),people:[{name:'Büro',role:'delegate'},{name:'Lohnabrechnung',role:'discuss'}],places:['Büro']});
-              save(tasks); clearAllFilters(); switchTab('today');""")
+              save(tasks); if (typeof afterCloudLoad === 'function') afterCloudLoad(); clearAllFilters(); switchTab('today');""")
             await pg.wait_for_timeout(200)
             m1 = await pg.evaluate("[tasks.find(t=>t.id==='TM1').people, tasks.find(t=>t.id==='TM1').places, tasks.find(t=>t.id==='TM2').people, tasks.find(t=>t.id==='TM2').places]")
             check(m1 == [[{"name": "Dirk", "role": "discuss"}], ["Lexware"], [], ["Büro", "Lohnabrechnung"]],
                   f"Umstellung: 💬 Lexware/Büro/Lohnabrechnung → 📍 Wo, echte Personen bleiben, keine Dubletten ({m1})")
-            await pg.evaluate("render(); render();"); await pg.wait_for_timeout(100)
+            await pg.evaluate("if (typeof afterCloudLoad === 'function') { afterCloudLoad(); afterCloudLoad(); } render(); render();"); await pg.wait_for_timeout(100)
             check(await pg.evaluate("JSON.stringify(tasks.find(t=>t.id==='TM2').places)") == '["Büro","Lohnabrechnung"]', "Umstellung ist wiederholbar ohne Nebenwirkung")
             # Anzeige: Fokus-Modus zugeklappt nichts, aufgeklappt 📍 + Person
             if not await pg.evaluate("focusMode"): await pg.evaluate("toggleFocusMode()")

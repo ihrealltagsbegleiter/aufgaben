@@ -375,6 +375,46 @@ async def main(port):
             check(await NC.evaluate("tasks.some(t=>t.id==='TX')"), "Ohne Notiz-Tabelle laden Aufgaben trotzdem")
             await NA.context.close(); await NB.context.close(); await NC.context.close()
 
+        # ── 15) Abgehakte Routine springt nicht zurück, wenn ein anderes Gerät mit altem Stand öffnet ──
+        if await A.evaluate("typeof afterCloudLoad === 'function'"):
+            import datetime as _dt
+            today = _dt.date.today()
+            d = lambda n: (today + _dt.timedelta(days=n)).isoformat()
+            iso = lambda h: (_dt.datetime.utcnow() + _dt.timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+            dbR = DB()
+            # Cloud: Gerät A hat vor 1 Std. abgehakt (Datum weitergeschoben) bzw. umbenannt
+            dbR.put("tasks", T("R1", "Feiertage erfassen", recurring="monthly", horizon="month", due=d(28), places=["Lohnabrechnung"], people=[], updatedAt=iso(-1)))
+            dbR.put("tasks", T("O1", "Edenred neu benannt", horizon="week", due=d(-1), updatedAt=iso(-1)))
+            dbR.put("tasks", T("R2", "TaDaa-Liste versenden", recurring="daily", due=d(-1), updatedAt=iso(-1)))
+            dbR.put("done_log", {"id": "R1", "date": d(0)})
+            # Gerät B: alter lokaler Stand von vorgestern (Ort noch als Person, Datum alt)
+            stale = [T("R1", "Feiertage erfassen", recurring="monthly", horizon="month", due=d(-2), people=[{"name": "Lohnabrechnung", "role": "discuss"}], updatedAt=iso(-48)),
+                     T("O1", "Edenred alt", horizon="week", due=d(-1), updatedAt=iso(-48)),
+                     T("R2", "TaDaa-Liste versenden", recurring="daily", due=d(-1), updatedAt=iso(-48))]
+            ctx = await b.new_context(viewport={"width": 390, "height": 844}, service_workers="block", timezone_id="Europe/Berlin", locale="de-DE")
+            await ctx.route("**/*supabase.co/**", dbR.handle)
+            await ctx.route("**/fonts.g*/**", lambda r: r.fulfill(status=200, body=""))
+            await ctx.add_init_script("if (!sessionStorage.getItem('s15')) { sessionStorage.setItem('s15','1'); localStorage.setItem('iab_tasks_v2', " + json.dumps(json.dumps(stale)) + "); }")
+            await ctx.add_init_script("localStorage.setItem('iab_session', JSON.stringify({access_token:'x',refresh_token:'y',expires_at: Math.floor(Date.now()/1000)+3600, user:{id:'u'}}))")
+            B = await ctx.new_page(); B.on("pageerror", lambda e: errs.append("PAGEERROR " + str(e)[:200]))
+            await B.goto(f"http://localhost:{port}/aufgaben/"); await B.wait_for_timeout(2500)
+            r1 = dbR.t["tasks"]["R1"]["data"]
+            check(r1["due"] == d(28) and await B.evaluate(f"tasks.find(t=>t.id==='R1').due") == d(28),
+                  f"Abgehakte Routine bleibt beim nächsten Termin, auch wenn ein Gerät mit altem Stand öffnet (Cloud {r1['due']})")
+            check(await B.evaluate("switchTab('overdue'); !document.getElementById('card-R1')"), "Abgehakte Routine erscheint nicht mehr unter Überfällig")
+            o1 = dbR.t["tasks"]["O1"]["data"]
+            check(o1["title"] == "Edenred neu benannt" and await B.evaluate("tasks.find(t=>t.id==='O1').horizon") == "today",
+                  f"Automatik (Heute) läuft auf dem aktuellen Stand und überschreibt keine neuere Änderung ({o1['title']}, {o1.get('horizon')})")
+            # A hakt R2 ab, während B offen ist → B holt den Stand beim Zurückkehren
+            A2 = await device(dbR)
+            await A2.evaluate("switchTab('today')"); await A2.wait_for_timeout(150)
+            await A2.evaluate(f"checkTask('R2', {E})"); await A2.wait_for_timeout(1300)
+            check(dbR.t["tasks"]["R2"]["data"]["due"] > d(0), "Gerät A: Abhaken schiebt das Datum weiter und lädt hoch")
+            await B.evaluate("lastCloudLoadAt = Date.now() - 120000; backgroundSync()"); await B.wait_for_timeout(1500)
+            check(await B.evaluate("tasks.find(t=>t.id==='R2').due") > d(0) and dbR.t["tasks"]["R2"]["data"]["due"] > d(0),
+                  "Gerät B übernimmt das Abhaken beim Zurückkehren in die App")
+            await A2.context.close(); await ctx.close()
+
         check(not errs, "Keine JavaScript-Fehler" + (f": {errs}" if errs else ""))
         await b.close()
 

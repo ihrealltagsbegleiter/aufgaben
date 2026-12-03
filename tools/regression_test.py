@@ -739,6 +739,20 @@ async def main(port):
             check(back, "Jährlich: Rückgängig stellt das alte Datum wieder her")
             await pg.evaluate("tasks = tasks.filter(t => t.id !== 'TY'); save(tasks); switchTab('today')")
 
+        # Fokus-Matrix auf dem Handy: untereinander, I zuerst, nichts abgeschnitten, Felder zuklappbar (v66)
+        if await pg.evaluate("typeof toggleMatrixQuadrant === 'function'"):
+            await pg.evaluate("""tasks.push({id:'TMX1',title:'Arbeitszeitenerfassungsübertragungslisteabgleichsvorgang für Theresa',horizon:'week',recurring:'none',eisen:1,created:todayStr()},
+                {id:'TMX2',title:'Abgleich der Fahrtenbücher mit den Arbeitszeiten',horizon:'week',recurring:'none',eisen:2,created:todayStr()}); save(tasks); document.getElementById('filter-panel').classList.remove('open'); clearAllFilters(); switchTab('matrix')"""); await pg.wait_for_timeout(200)
+            mx = await pg.evaluate("""(()=>{const vw=document.documentElement.clientWidth, qs=[...document.querySelectorAll('.matrix-quadrant')];
+              return {ov: document.documentElement.scrollWidth>vw || qs.some(q=>q.getBoundingClientRect().right>vw+1),
+                order: qs.slice().sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top).map(q=>q.id).join(',')}})()""")
+            check(not mx["ov"] and mx["order"] == "matrix-q1,matrix-q2,matrix-q3,matrix-q4", f"Fokus-Matrix (Handy): untereinander, I zuerst, nichts abgeschnitten ({mx})")
+            await pg.click("#matrix-q2 .matrix-quadrant-header"); await pg.wait_for_timeout(150)
+            check(await pg.evaluate("document.getElementById('matrix-q2').classList.contains('collapsed') && document.querySelector('#card-TMX2, #matrix-q2 .matrix-task-item').offsetParent===null"), "Matrix-Feld zuklappbar")
+            await pg.click("#matrix-q2 .matrix-quadrant-header"); await pg.wait_for_timeout(150)
+            check(await pg.evaluate("!document.getElementById('matrix-q2').classList.contains('collapsed')"), "Matrix-Feld wieder aufklappbar")
+            await pg.evaluate("tasks = tasks.filter(t => !['TMX1','TMX2'].includes(t.id)); save(tasks); switchTab('today')")
+
         # Sync
         await pg.evaluate("manualSync()"); await pg.wait_for_timeout(1500)
         check(await pg.evaluate("document.getElementById('sync-status').textContent") == "✓ Sync", "Manueller Sync erfolgreich")

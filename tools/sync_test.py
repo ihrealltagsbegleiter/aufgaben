@@ -114,7 +114,7 @@ async def main(port):
         gone_local = await A.evaluate("!tasks.some(t=>t.id==='T7')")
         await A.evaluate("manualSync()"); await A.wait_for_timeout(1500)
         check(gone_local and await A.evaluate("!tasks.some(t=>t.id==='T7')"), "Offline gelöschte Aufgabe taucht nach Neustart nicht wieder auf")
-        check(not db.dup_error and db.t["tasks"]["T7"]["data"].get("deleted") is True and await A.evaluate("document.getElementById('sync-status').textContent") == "✓ Sync",
+        check(not db.dup_error and db.t["tasks"]["T7"]["data"].get("deleted") is True and await A.evaluate("document.getElementById('sync-status').textContent") == "Gesichert",
               "… Lösch-Marker wird nachgeladen, Sync ohne Fehler")
 
         # ── 7) Rückgängig: Erledigen ──

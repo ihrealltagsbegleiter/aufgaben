@@ -399,7 +399,7 @@ async def main(port):
             await pg.evaluate("switchTab('planned')"); await pg.wait_for_timeout(150)
             await pg.evaluate("toggleFilterPanel({stopPropagation(){}})"); await pg.wait_for_timeout(150)
             fpills = await pg.evaluate("[...document.querySelectorAll('#fp-person .filter-pill')].map(e=>e.textContent.trim())")
-            check(fpills[0] == "👤 Jane" and len(fpills) == 4, f"Filter listet Personen, häufigste zuerst ({fpills})")
+            check(fpills[0] == "Jane" and len(fpills) == 4, f"Filter listet Personen, häufigste zuerst ({fpills})")
             await pg.click("#fp-person .filter-pill:has-text('Jane')"); await pg.wait_for_timeout(150)
             ids = await pg.evaluate("[...document.querySelectorAll('#task-list .task-card')].map(c=>c.id)")
             check(sorted(ids) == ["card-TI2", "card-TW"], f"Filter Jane in „Geplant“ zeigt nur Jane-Aufgaben ({ids})")
@@ -418,13 +418,13 @@ async def main(port):
             check(await pg.evaluate("currentTab") == "person", "Personen-Ansicht geöffnet")
             heads = await pg.evaluate("[...document.querySelectorAll('#task-list .section-label')].map(e=>e.textContent)")
             ids = await pg.evaluate("[...document.querySelectorAll('#task-list .task-card')].map(c=>c.id)")
-            check(heads == ["➜ Delegiert an Jane (1)", "💬 Besprechen mit Jane (1)"] and ids == ["card-TW", "card-TI2"],
+            check(heads == ["Delegiert an Jane (1)", "Besprechen mit Jane (1)"] and ids == ["card-TW", "card-TI2"],
                   f"Personen-Ansicht gruppiert tab-übergreifend ({heads}, {ids})")
             await pg.screenshot(path="/tmp/ppl_view.png")
             await pg.click("#subnav .filter-pill:has-text('Bob')"); await pg.wait_for_timeout(150)
             ids = await pg.evaluate("[...document.querySelectorAll('#task-list .task-card')].map(c=>c.id)")
             check(ids == ["card-TS"], f"Name mit Apostroph/Anführungszeichen klickbar ({ids})")
-            await pg.click("#subnav .qe-btn:text-is('← Zurück')"); await pg.wait_for_timeout(150)
+            await pg.click("#zk"); await pg.wait_for_timeout(150)
             check(await pg.evaluate("currentTab") == "planned", "Zurück führt in den vorherigen Tab")
             await pg.evaluate("switchTab('week')"); await pg.wait_for_timeout(150)
             await pg.click("#card-TW .task-expand-btn"); await pg.wait_for_timeout(150)
@@ -523,7 +523,7 @@ async def main(port):
             await pg.wait_for_timeout(150)
             order = await pg.evaluate("[...document.querySelectorAll('#notes-list .note-card')].map(c=>c.id)")
             check(order[0] == "note-NA2" and "note-NA3" not in order and len(order) == 3, f"Angeheftete zuerst, gelöschte unsichtbar ({order})")
-            check((await pg.evaluate("document.querySelector('#note-NA2 .note-card-title').textContent")).startswith("📌 Zugangsdaten Lexware"), "Ohne Titel: erste Zeile wird Titel")
+            check((await pg.evaluate("document.querySelector('#note-NA2 .note-card-title').textContent")).strip().startswith("Zugangsdaten Lexware"), "Ohne Titel: erste Zeile wird Titel")
             await pg.fill("#note-search", "krankenkasse freitag"); await pg.wait_for_timeout(150)
             order = await pg.evaluate("[...document.querySelectorAll('#notes-list .note-card')].map(c=>c.id)")
             check(len(order) == 1 and await pg.evaluate("document.activeElement.id") == "note-search", f"Suche: alle Wörter müssen vorkommen, Fokus bleibt im Suchfeld ({order})")
@@ -543,17 +543,17 @@ async def main(port):
             await pg.click(".search-result-note"); await pg.wait_for_timeout(200)
             check(await pg.evaluate("currentTab === 'notes' && noteEditingId === 'NA2'"), "Tipp auf Treffer öffnet die Notiz")
             # Umwandeln
-            await pg.click(".note-ed-actions .qe-btn:has-text('→ Aufgabe')"); await pg.wait_for_timeout(200)
+            await pg.click(".note-ed-actions .qe-btn:has-text('Aufgabe')"); await pg.wait_for_timeout(200)
             t = await pg.evaluate("tasks.filter(t=>t.noteRef==='NA2').pop()")
             check(t and t["title"] == "Zugangsdaten Lexware liegen im Tresor" and t["horizon"] is None and await pg.evaluate("activeNotes().some(n=>n.id==='NA2')"),
                   "Notiz → Aufgabe im Eingang, Notiz bleibt")
             await pg.evaluate("noteOpen('NA1')"); await pg.wait_for_timeout(150)
-            await pg.click(".note-ed-actions .qe-btn:has-text('→ Aufgabe')"); await pg.wait_for_timeout(200)
+            await pg.click(".note-ed-actions .qe-btn:has-text('Aufgabe')"); await pg.wait_for_timeout(200)
             t2 = await pg.evaluate("tasks.filter(t=>t.noteRef==='NA1').pop()")
             check(t2["title"] == "Besprechung Dienstplan" and t2["note"].startswith("Wochenenddienste") and t2["people"] == [{"name": "Dirk", "role": "discuss"}],
                   "Mit Titel: Titel → Aufgabe, Text → Notiz, Person → Besprechen")
             n0 = await pg.evaluate("activeIdeas().length")
-            await pg.click(".note-ed-actions .qe-btn:has-text('→ Idee')"); await pg.wait_for_timeout(200)
+            await pg.click(".note-ed-actions .qe-btn:has-text('Idee')"); await pg.wait_for_timeout(200)
             check(await pg.evaluate("activeIdeas().length") == n0 + 1, "Notiz → Idee")
             await pg.evaluate(f"switchTab('inbox')"); await pg.wait_for_timeout(150)
             await pg.click(f"#card-{t2['id']} .task-expand-btn"); await pg.wait_for_timeout(150)
@@ -562,7 +562,7 @@ async def main(port):
             # Personen-Ansicht zeigt Notizen
             await pg.evaluate("openPerson('Dirk')"); await pg.wait_for_timeout(200)
             check("Besprechung Dienstplan" in await pg.evaluate("document.getElementById('task-list').textContent")
-                  and await pg.evaluate("[...document.querySelectorAll('#task-list .section-label')].some(e=>e.textContent.startsWith('📝 Notizen'))"),
+                  and await pg.evaluate("[...document.querySelectorAll('#task-list .section-label')].some(e=>e.textContent.startsWith('Notizen'))"),
                   "Personen-Ansicht listet Notizen mit dieser Person")
             # Anheften, Löschen, leere Notiz
             await pg.evaluate("noteOpen('NA1')"); await pg.wait_for_timeout(150)
@@ -595,7 +595,7 @@ async def main(port):
             check(not await pg.evaluate("(e=>!!e && e.offsetParent!==null)(document.querySelector('#card-TM1 .task-people'))"), "Fokus-Modus zugeklappt: kein 📍 sichtbar")
             await pg.click("#card-TM1 .task-expand-btn"); await pg.wait_for_timeout(150)
             tg = await pg.evaluate("document.querySelector('#card-TM1 .task-people').textContent")
-            check("📍 Lexware" in tg and "💬 Dirk" in tg, f"Aufgeklappt: 📍 Lexware und 💬 Dirk ({tg.strip()})")
+            check("Lexware" in tg and "Dirk" in tg, f"Aufgeklappt: 📍 Lexware und 💬 Dirk ({tg.strip()})")
             # Eingang: Ort per Vorschlag mit einem Tipp, eigener Ort per Enter
             await pg.evaluate("tasks.push({id:'TM3',title:'Kassenbuch abgleichen',horizon:null,recurring:'none',created:todayStr()}); save(tasks); switchTab('inbox')"); await pg.wait_for_timeout(150)
             await pg.click("#card-TM3 .task-expand-btn"); await pg.wait_for_timeout(150)
@@ -610,7 +610,7 @@ async def main(port):
             await pg.click("#card-TM3 .inbox-done-btn"); await pg.wait_for_timeout(150)
             # Dialog
             await pg.evaluate("openEditModal('TM1', {stopPropagation(){}})"); await pg.wait_for_timeout(200)
-            check(await pg.evaluate("[...document.querySelectorAll('#f-places-box .ppl-chip')].map(c=>c.textContent.replace('✕','').trim())") == ["📍 Lexware"], "Dialog zeigt vorhandene Orte")
+            check(await pg.evaluate("[...document.querySelectorAll('#f-places-box .ppl-chip')].map(c=>c.textContent.replace('✕','').trim())") == ["Lexware"], "Dialog zeigt vorhandene Orte")
             await pg.click("#f-places-box .ppl-sugg:text-is('+ Büro')"); await pg.wait_for_timeout(100)
             await pg.evaluate("saveTask()"); await pg.wait_for_timeout(250)
             check(await pg.evaluate("tasks.find(t=>t.id==='TM1').places") == ["Lexware", "Büro"], "Dialog: Ort ergänzt und gespeichert")
@@ -625,11 +625,11 @@ async def main(port):
             await pg.evaluate("clearAllFilters()")
             lab = await pg.evaluate("[...document.querySelectorAll('#task-list .section-label')].map(e=>e.textContent)")
             ids = await pg.evaluate("[...document.querySelectorAll('#task-list .task-card')].map(c=>c.id)")
-            check(await pg.evaluate("currentTab==='person' && personKind==='place'") and set(ids) == {"card-TM1", "card-TM3"} and lab[0].startswith("📍 In Lexware"),
+            check(await pg.evaluate("currentTab==='person' && personKind==='place'") and set(ids) == {"card-TM1", "card-TM3"} and lab[0].startswith("In Lexware"),
                   f"Orts-Ansicht über alle Tabs ({lab}, {ids})")
             await pg.click("#subnav .filter-pill:has-text('Büro')"); await pg.wait_for_timeout(150)
             check(set(await pg.evaluate("[...document.querySelectorAll('#task-list .task-card')].map(c=>c.id)")) == {"card-TM1", "card-TM2"}, "Orts-Ansicht wechselt per Tipp")
-            await pg.click("#subnav .qe-btn:text-is('← Zurück')"); await pg.wait_for_timeout(150)
+            await pg.click("#zk"); await pg.wait_for_timeout(150)
             check(await pg.evaluate("currentTab") == "today", "Zurück in den vorherigen Tab")
             await pg.evaluate("openPerson('Dirk')"); await pg.wait_for_timeout(150)
             check(await pg.evaluate("personKind") == "person" and "Zugangsdaten Lexware" in await pg.evaluate("document.getElementById('task-list').textContent"),
@@ -642,7 +642,7 @@ async def main(port):
             await pg.wait_for_timeout(150)
             await pg.click("#card-TH .task-expand-btn"); await pg.wait_for_timeout(150)
             btn = await pg.evaluate("document.querySelector('#card-TH .handoff-btn')?.textContent")
-            check(btn == "⏳ An Christopher abgegeben", f"Delegierte Aufgabe: Knopf „An … abgegeben“ ({btn})")
+            check(btn == "An Christopher abgegeben", f"Delegierte Aufgabe: Knopf „An … abgegeben“ ({btn})")
             await pg.click("#card-TH .handoff-btn"); await pg.wait_for_timeout(200)
             th = await pg.evaluate("tasks.find(t=>t.id==='TH')")
             exp = await pg.evaluate("(()=>{const d=new Date();d.setDate(d.getDate()+3);return localDateStr(d)})()")
@@ -755,7 +755,7 @@ async def main(port):
 
         # Sync
         await pg.evaluate("manualSync()"); await pg.wait_for_timeout(1500)
-        check(await pg.evaluate("document.getElementById('sync-status').textContent") == "✓ Sync", "Manueller Sync erfolgreich")
+        check(await pg.evaluate("document.getElementById('sync-status').textContent") == "Gesichert", "Manueller Sync erfolgreich")
         pushed = [r for tbl, rows in posts if tbl == "tasks" for r in rows if r["id"] == "TF"]
         check(bool(pushed) and pushed[-1]["data"].get("frog") is True, "Alt-Datenfeld frog wird unverändert synchronisiert")
 

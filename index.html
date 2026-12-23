@@ -1008,7 +1008,7 @@ body[data-tab=start] .content{max-width:1900px;gap:22px}
 .subnav-seg .ss-badge{font-size:13px;height:auto;padding:0 8px;border-radius:10px;background:var(--akt);color:var(--ink)}.subnav-seg.active .ss-badge{background:var(--g);color:var(--gi)}
 
 /* Aufgabenlisten: eine Karte mit feinem Rahmen */
-body:is([data-tab=inbox],[data-tab=overdue],[data-tab=today],[data-tab=loops],[data-tab=planned],[data-tab=waiting],[data-tab=recurring],[data-tab=person],[data-tab=log]) #task-list{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 18px}
+body:is([data-tab=inbox],[data-tab=overdue],[data-tab=today],[data-tab=loops],[data-tab=planned],[data-tab=waiting],[data-tab=recurring],[data-tab=person],[data-tab=machbar],[data-tab=log]) #task-list{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 18px}
 .section-header,.focus-mode .section-header{margin:20px 0 4px;gap:9px}
 #task-list>.section-header:first-child,#task-list>.sel-toolbar+.section-header{margin-top:4px}
 .section-label{font:600 17px/1.3 var(--ft);color:var(--ink)!important;letter-spacing:0;white-space:normal}
@@ -1230,6 +1230,7 @@ body:is([data-tab=start],[data-tab=gefuehrt]) .fab{display:none}
     <div class="sidebar-section">
       <div class="sidebar-label">Überblick</div>
       <button class="nav-item" data-tab="projects" onclick="navTo('projects')"><span class="ni-icon" data-ico="projects"></span><span class="ni-label" data-lab="projects"></span><span class="ni-badge" id="badge-projects">0</span></button>
+      <button class="nav-item" data-tab="machbar" onclick="navTo('machbar')"><span class="ni-icon" data-ico="machbar"></span><span class="ni-label" data-lab="machbar"></span><span class="ni-badge" id="badge-machbar">0</span></button>
       <button class="nav-item" data-tab="focus" onclick="navTo('focus')"><span class="ni-icon" data-ico="focus"></span><span class="ni-label" data-lab="focus"></span></button>
       <button class="nav-item" data-tab="person" data-view="person" onclick="navTo('person')"><span class="ni-icon" data-ico="person"></span><span class="ni-label" data-lab="person"></span></button>
       <button class="nav-item" data-tab="person" data-view="place" onclick="navTo('place')"><span class="ni-icon" data-ico="place"></span><span class="ni-label" data-lab="place"></span></button>
@@ -1476,6 +1477,7 @@ body:is([data-tab=start],[data-tab=gefuehrt]) .fab{display:none}
 
 // ── SYMBOLE: Linien-Symbole wie in Dashboard und MachBar (statt Emojis) ──
 const IC = {
+  weg:'<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
   home:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   list:'<path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4M3 7l2 2 4-4"/>',
   inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.500-6.900A2 2 0 0 0 16.700 4H7.300a2 2 0 0 0-1.800 1.100z"/>',
@@ -2243,6 +2245,8 @@ function updateBadges() {
   if (onav) onav.style.display = overdueCount > 0 ? '' : 'none';
   const pbadge = document.getElementById('badge-projects');
   if (pbadge) pbadge.textContent = projects.filter(p => p.status === 'active').length;
+  const mbadge = document.getElementById('badge-machbar');
+  if (mbadge) mbadge.textContent = tasks.filter(ausMachbar).length;
   const ibadge = document.getElementById('badge-ideas');
   if (ibadge) ibadge.textContent = activeIdeas().length;
 }
@@ -2309,6 +2313,7 @@ function renderListInner() {
   if (subnav && currentTab !== 'person') subnav.innerHTML = '';
   if (currentTab === 'start') { renderStart(); return; }
   if (currentTab === 'gefuehrt') { renderGefuehrt(); return; }
+  if (currentTab === 'machbar') { renderMachbar(); return; }
 
   if (currentTab === 'projects') { renderProjectsTab(); return; }
   if (currentTab === 'waiting') { renderWaitingTab(); return; }
@@ -2427,6 +2432,7 @@ function taskCard(task, isRecurring = false) {
     const proj = projects.find(p => p.id === task.projectId);
     if (proj) tags += `<span class="tag tag-context tag-clickable" style="border-" onclick="qeOpenField('${task.id}','projectId',event)">📁 ${escHtml(proj.name)}</span>`;
   }
+  if (ausMachbar(task)) tags += `<span class="tag tag-clickable" title="Alle Aufgaben aus MachBar" onclick="event.stopPropagation();navTo('machbar')">MachBar</span>`;
   if (task.started) {
     tags += `<span class="tag" style="color:var(--warn);border-color:var(--warn);background:var(--warn-bg);">⏯ Angefangen</span>`;
   }
@@ -3178,7 +3184,7 @@ function qeSetField(id, field, value, e) {
 // ── MEHRFACHAUSWAHL: mehrere Aufgaben markieren und in einem Rutsch zuordnen ──
 let selectMode = false;
 const selectedIds = new Set();
-const SEL_TABS = ['inbox', 'overdue', 'loops', 'today', 'planned', 'week', 'month', 'later', 'maybe', 'waiting', 'recurring'];
+const SEL_TABS = ['machbar', 'inbox', 'overdue', 'loops', 'today', 'planned', 'week', 'month', 'later', 'maybe', 'waiting', 'recurring'];
 
 function selAfterRender() {
   const list = document.getElementById('task-list');
@@ -4063,6 +4069,7 @@ const VIEWS = {
   focus:    ['grid', 'Fokus', 'Was ist wichtig, was ist nur dringend?', ['gefuehrt', 'today']],
   person:   ['team', 'Personen', 'Was bespreche oder übergebe ich mit wem?', ['waiting']],
   place:    ['ort', 'Wo', 'Was kann ich hier in einem Rutsch erledigen?', ['today']],
+  machbar:  ['weg', 'Aus MachBar', 'Was habe ich in MachBar übernommen?', ['today', 'planned']],
   ideas:    ['bulb', 'Ideen', 'Was soll nicht verloren gehen, ist aber noch keine Aufgabe?', ['notes', 'projects']],
   notes:    ['note', 'Notizen', 'Was will ich nachlesen können?', ['ideas']],
   log:      ['log', 'Protokoll', 'Was habe ich geschafft?', ['today']],
@@ -4211,6 +4218,17 @@ function renderStart() {
 function oeffneProjekt(id) {
   switchTab('projects'); currentProjectFilter = id; renderList();
   document.getElementById('pcard-' + id)?.scrollIntoView({ block: 'start' });
+}
+// Alle Aufgaben aus MachBar, über alle Zeiträume (Kennung setzt der Abgleich)
+const ausMachbar = t => !!t.machbar;
+function renderMachbar() {
+  const l = document.getElementById('task-list'), alle = tasks.filter(ausMachbar);
+  const faellig = t => diffDays(t.due) !== null && diffDays(t.due) < 0;
+  const wo = t => t.waiting ? 'wartet' : faellig(t) ? 'spaet' : t.horizon || 'inbox';
+  l.innerHTML = [['spaet', 'Überfällig'], ['today', 'Heute'], ['week', 'Diese Woche'], ['month', 'Dieser Monat'], ['later', 'Irgendwann'], ['maybe', 'Vielleicht'], ['inbox', 'Eingang'], ['wartet', 'Wartet']].map(([k, n]) => {
+    const g = applySortOrder(alle.filter(t => wo(t) === k));
+    return g.length ? `<div class="section-header"><span class="section-label">${n} (${g.length})</span></div>` + g.map(t => taskCard(t, istRoutine(t))).join('') : '';
+  }).join('') || '<div class="empty"><div class="empty-icon">✓</div><div class="empty-text">Aus MachBar ist gerade nichts offen.</div></div>';
 }
 // Erfassen auf der Startseite: nutzt dieselbe Erkennung wie die Schnellerfassung
 function capSubmit(ev) {
@@ -5204,7 +5222,7 @@ function toggleFilterPanel(e) {
   const btn   = document.getElementById('filter-btn');
   const rect  = btn.getBoundingClientRect();
   panel.style.top   = (rect.bottom + 6) + 'px';
-  panel.style.left = rect.left + 'px'; panel.style.right = 'auto';
+  panel.style.left = rect.left + 'px'; panel.style.right = 'auto'; panel.style.maxHeight = Math.max(220, window.innerHeight - rect.bottom - 18) + 'px'; panel.style.overflowY = 'auto';
   const pp = document.getElementById('fp-project');
   if (pp) {
     pp.innerHTML = `<span class="filter-pill${filterProjectId==='__none__'?' active':''}" data-val="__none__" onclick="toggleProjectFilter('__none__')">∅ Ohne Projekt</span>` + projects.filter(p => p.status !== 'done').map(p =>
@@ -5321,6 +5339,7 @@ function applyFilters(tasks) {
   return tasks.filter(t => {
     if (activeFilters.eisen.length > 0  && !activeFilters.eisen.includes(String(t.eisen||0)))            return false;
     if (activeFilters.type.includes('recurring') && (!t.recurring || t.recurring === 'none'))            return false;
+    if (activeFilters.type.includes('machbar')   && !ausMachbar(t))                                      return false;
     if (activeFilters.type.includes('due')       && !t.due)                                              return false;
     if (activeFilters.place.length && !taskPlaces(t).some(n => activeFilters.place.some(f => samePerson(f, n)))) return false;
     if (activeFilters.person.length || activeFilters.prole.length) {
@@ -5350,7 +5369,7 @@ function toggleSortMenu(e) {
   const btn  = document.getElementById('sort-btn');
   const rect = btn.getBoundingClientRect();
   menu.style.top   = (rect.bottom + 6) + 'px';
-  menu.style.left = rect.left + 'px'; menu.style.right = 'auto';
+  menu.style.left = rect.left + 'px'; menu.style.right = 'auto'; menu.style.maxHeight = Math.max(220, window.innerHeight - rect.bottom - 18) + 'px'; menu.style.overflowY = 'auto';
   menu.classList.toggle('open');
 }
 
@@ -6488,6 +6507,7 @@ iconizeStart();
     <div class="filter-pills" id="fp-type">
       <span class="filter-pill" data-val="recurring" onclick="toggleFilter('type','recurring')">↻ Wiederkehrend</span>
       <span class="filter-pill" data-val="due"       onclick="toggleFilter('type','due')">📅 Hat Datum</span>
+      <span class="filter-pill" data-val="machbar"   onclick="toggleFilter('type','machbar')">Aus MachBar</span>
     </div>
   </div>
   <div class="filter-section">

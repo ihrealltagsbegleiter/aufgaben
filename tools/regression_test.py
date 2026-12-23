@@ -754,6 +754,22 @@ async def main(port):
             check(await pg.evaluate("!document.getElementById('matrix-q2').classList.contains('collapsed')"), "Matrix-Feld wieder aufklappbar")
             await pg.evaluate("tasks = tasks.filter(t => !['TMX1','TMX2'].includes(t.id)); save(tasks); switchTab('today')")
 
+        # „Dein nächster Schritt“: einmal durch, dann bis morgen ausgeblendet (v69)
+        await pg.evaluate("localStorage.removeItem('iab_schritt_gesehen_v1'); switchTab('start')"); await pg.wait_for_timeout(200)
+        soll = await pg.evaluate("gefuehrtListe().map(t=>t.id)"); ist = []
+        while len(ist) <= len(soll) and await pg.evaluate("!!document.querySelector('.start .fall')"):
+            ist.append(await pg.evaluate("document.querySelector('.start .fall').dataset.id"))
+            await pg.click(".start .fall .gross:has-text('Etwas anderes')"); await pg.wait_for_timeout(60)
+        check(len(soll) > 1 and ist == soll, f"Nächster Schritt: jede Sache genau einmal, dann weg ({len(ist)} von {len(soll)})")
+        await pg.evaluate("switchTab('today'); switchTab('start')"); await pg.wait_for_timeout(100)
+        check(not await pg.evaluate("!!document.querySelector('.start .fall')") and await pg.evaluate("!!document.getElementById('schritt-neu')"), "… bleibt nach Seitenwechsel weg, Knopf zum Zurückholen da")
+        await pg.evaluate("tasks.push({id:'TNEU',title:'Kam später dazu',horizon:'today',recurring:'none',created:todayStr()}); save(tasks); render()"); await pg.wait_for_timeout(100)
+        check(await pg.evaluate("document.querySelector('.start .fall')?.dataset.id") == "TNEU", "… Neues von heute wird trotzdem gezeigt")
+        await pg.evaluate("tasks = tasks.filter(t => t.id !== 'TNEU'); save(tasks); render()"); await pg.wait_for_timeout(100)
+        await pg.click("#schritt-neu"); await pg.wait_for_timeout(100)
+        check(await pg.evaluate("document.querySelector('.start .fall')?.dataset.id") == soll[0], "… Knopf zeigt wieder die erste Sache")
+        await pg.evaluate("(()=>{const d=new Date();d.setDate(d.getDate()-1);localStorage.setItem('iab_schritt_gesehen_v1',JSON.stringify({tag:localDateStr(d),ids:gefuehrtListe().map(t=>t.id)}));renderList()})()")
+        check(await pg.evaluate("!!document.querySelector('.start .fall')"), "… am nächsten Tag von selbst wieder da")
         # Filter und Ansicht „Aus MachBar“ (v68)
         await pg.evaluate("tasks.push({id:'MBx1',title:'Von MachBar',horizon:'month',recurring:'none',created:todayStr(),machbar:{id:'x1'}}); save(tasks); switchTab('machbar')"); await pg.wait_for_timeout(200)
         check(await pg.evaluate("[...document.querySelectorAll('#task-list .task-card')].map(c=>c.id).join()") == "card-MBx1", "Ansicht „Aus MachBar“ zeigt nur diese Aufgaben")

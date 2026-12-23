@@ -1,6 +1,6 @@
 // Aufgaben PWA Service Worker v2 – Network-First
 // Scope: /aufgaben/  |  Keine Abhängigkeit zu anderen App-Repos
-const CACHE = 'iab-aufgaben-v66';
+const CACHE = 'iab-aufgaben-v67';
 const APP_SHELL = [
   '/aufgaben/',
   '/aufgaben/index.html',

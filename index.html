@@ -4179,7 +4179,20 @@ function fallHtml(t, klein) {
     ${klein ? '' : `<div class="kn"><button class="vl" onclick="openEditModal('${id}',event)">${ico('pen')}Bearbeiten</button>${t.waiting ? '' : `<button class="vl" onclick="ttStart('${id}',event)">${ico('wait')}Timer starten</button>`}<button class="vl" onclick="navTo('start')">${ico('home')}Reicht für jetzt</button></div>`}</article>`;
 }
 function gNeu() { gSkip = new Set(); renderList(); }
-function gUeber(id) { gSkip.add(id); renderList(); }
+function gUeber(id) { gSkip.add(id); gesehenMerken(id); renderList(); }
+// „Dein nächster Schritt“: jede Sache einmal am Tag, dann Ruhe bis morgen (pro Gerät gespeichert)
+const GESEHEN_KEY = 'iab_schritt_gesehen_v1';
+function gesehenHeute() {
+  try { const g = JSON.parse(localStorage.getItem(GESEHEN_KEY) || '{}'); return new Set(g.tag === todayStr() && Array.isArray(g.ids) ? g.ids : []); } catch (e) { return new Set(); }
+}
+function gesehenMerken(id) {
+  const g = gesehenHeute().add(id);
+  try { localStorage.setItem(GESEHEN_KEY, JSON.stringify({ tag: todayStr(), ids: [...g] })); } catch (e) {}
+}
+function gesehenNeu() {
+  try { localStorage.removeItem(GESEHEN_KEY); } catch (e) {}
+  renderList(); document.getElementById('main').scrollTop = 0;
+}
 function verschiebe(id, tage) {
   const t = tasks.find(x => x.id === id);
   if (!t) return;
@@ -4197,7 +4210,7 @@ function renderGefuehrt() {
 }
 const MON = ['Jan', 'Feb', 'März', 'Apr', 'Mai', 'Juni', 'Juli', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 function renderStart() {
-  const alle = gefuehrtListe(), next = alle.find(x => !gSkip.has(x.id)) || alle[0];
+  const alle = gefuehrtListe(), gesehen = gesehenHeute(), next = alle.find(x => !gesehen.has(x.id));
   const od = tasks.filter(t => !t.waiting && diffDays(t.due) !== null && diffDays(t.due) < 0).length, heute = getTabTasks('today');
   const nach = tasks.filter(t => t.waiting && diffDays(t.waitingDue) !== null && diffDays(t.waitingDue) <= 0).length;
   const Z = (n, c, txt, go) => n ? `<button class="ze ${c}" onclick="navTo('${go}')"><b>${n}</b><span>${txt}</span><i aria-hidden="true">›</i></button>` : '';
@@ -4210,7 +4223,7 @@ function renderStart() {
   const pr = projects.filter(p => p.status === 'active').map(p => ({ p, n: tasks.filter(t => t.projectId === p.id && !istRoutine(t)).length })).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 5);
   const ppl = knownPeople().filter(p => p.count).slice(0, 8);
   document.getElementById('task-list').innerHTML = `<div class="start"><div class="col">${next ? fallHtml(next, true) : ''}
-    <section class="karte"><h2>Was ist zu tun?</h2>${zeilen || '<p class="mut" style="padding:14px 0">Hier ist nichts offen.</p>'}</section>
+    <section class="karte"><div class="kk"><h2>Was ist zu tun?</h2>${!next && alle.length ? `<button class="vl" id="schritt-neu" onclick="gesehenNeu()">${ico('rep')}Nächsten Schritt wieder zeigen</button>` : ''}</div>${zeilen || '<p class="mut" style="padding:14px 0">Hier ist nichts offen.</p>'}</section>
     ${pr.length ? `<section class="karte"><div class="kk"><h2>Projekte</h2><button class="vl" onclick="navTo('projects')">${ico('folder')}Alle Projekte</button></div>${pr.map(({ p, n }) => `<button class="ze" onclick="oeffneProjekt('${p.id}')"><b>${n}</b><span class="eigen">${escHtml(p.name)}</span><i aria-hidden="true">›</i></button>`).join('')}</section>` : ''}</div>
     <div class="col"><section class="karte"><div class="kk"><h2>Nächste Fristen</h2><button class="vl" onclick="navTo('planned')">${ico('cal')}Geplant</button></div>${fr.slice(0, fristMehr ? 30 : 5).map(F).join('') || '<p class="mut" style="padding:14px 0">Keine Frist in Sicht.</p>'}${fr.length > 5 ? `<button class="vl" onclick="fristMehr=!fristMehr;renderList()">${fristMehr ? 'Weniger anzeigen' : `Weitere ${Math.min(fr.length, 30) - 5} anzeigen`}</button>` : ''}</section>
     ${ppl.length ? `<section class="karte"><div class="kk"><h2>Mit wem?</h2><button class="vl" onclick="navTo('person')">${ico('team')}Personen</button></div>${ppl.map(p => `<button class="ze" onclick="openPerson(${attrJs(p.name)})"><b>${p.count}</b><span class="eigen">${escHtml(p.name)}</span><i aria-hidden="true">›</i></button>`).join('')}</section>` : ''}</div></div>`;

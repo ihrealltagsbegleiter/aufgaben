@@ -412,6 +412,7 @@ async def main(port):
             await pg.click("#fp-prole .filter-pill[data-val=delegate]")
             await pg.click("#fp-person .filter-pill:has-text('Jane')"); await pg.wait_for_timeout(150)
             check(await pg.evaluate("getComputedStyle(document.getElementById('fp-person-all')).display") != "none", "Bei einer Person: Link „Alle Aufgaben mit … (alle Tabs)“")
+            check(await pg.evaluate("document.getElementById('filter-panel').getBoundingClientRect().bottom <= innerHeight"), "Filterfenster passt aufs Handy")
             await pg.click("#fp-person-all .filter-pill"); await pg.wait_for_timeout(200)
             await pg.evaluate("clearAllFilters()"); await pg.wait_for_timeout(100)
             # Personen-Ansicht
@@ -753,6 +754,14 @@ async def main(port):
             check(await pg.evaluate("!document.getElementById('matrix-q2').classList.contains('collapsed')"), "Matrix-Feld wieder aufklappbar")
             await pg.evaluate("tasks = tasks.filter(t => !['TMX1','TMX2'].includes(t.id)); save(tasks); switchTab('today')")
 
+        # Filter und Ansicht „Aus MachBar“ (v68)
+        await pg.evaluate("tasks.push({id:'MBx1',title:'Von MachBar',horizon:'month',recurring:'none',created:todayStr(),machbar:{id:'x1'}}); save(tasks); switchTab('machbar')"); await pg.wait_for_timeout(200)
+        check(await pg.evaluate("[...document.querySelectorAll('#task-list .task-card')].map(c=>c.id).join()") == "card-MBx1", "Ansicht „Aus MachBar“ zeigt nur diese Aufgaben")
+        await pg.evaluate("switchTab('today'); toggleFilter('type','machbar')"); await pg.wait_for_timeout(150)
+        check(await pg.evaluate("document.querySelectorAll('#task-list .task-card').length") == 0, "Filter „Aus MachBar“ blendet eigene aus")
+        await pg.evaluate("clearAllFilters()"); await pg.wait_for_timeout(1500)
+        check(TASK_DB.get("MBx1", {}).get("data", {}).get("machbar") == {"id": "x1"}, "Kennung aus MachBar bleibt beim Abgleich erhalten")
+        await pg.evaluate("tasks = tasks.filter(t => t.id !== 'MBx1'); save(tasks)")
         # Sync
         await pg.evaluate("manualSync()"); await pg.wait_for_timeout(1500)
         check(await pg.evaluate("document.getElementById('sync-status').textContent") == "Gesichert", "Manueller Sync erfolgreich")
